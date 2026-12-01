@@ -1949,6 +1949,156 @@ como el de GNOME ponen la letra enorme. Los de una línea siguen con 0
 
 ---
 
+## Sesión 34 — 2026-12-01
+
+**Objetivo de la sesión:** Tarea 1 de
+`DISENO_SELECCIONAR_OBJETOS.md`: crear `app/objetos.py` (lógica de PDF
+y geometría, sin ventanas) para detectar, borrar y mover imágenes y
+formas de color, respetando las dos trampas comprobadas de PyMuPDF
+1.28.2, más sus pruebas en `tests/test_objetos.py`.
+
+**Actividades realizadas:**
+
+1. **`app/objetos.py`** (nuevo, 491 líneas):
+   - **Líneas 1–58:** docstring con el diccionario de objeto, la lista
+     de funciones y las **dos trampas** (caché de `get_image_info` →
+     volver a pedir `documento[n]` antes de listar; copiar `xref` y
+     `bbox` como `fitz.Rect` nuevo **antes** de redactar).
+   - **Líneas 60–73:** import de `fitz` y de las 5 constantes
+     `PDF_REDACT_*` desde `pymupdf.mupdf`, con el mismo motivo y
+     patrón que `formularios.py` (pyright no las ve re-exportadas en
+     `fitz` y eso sumaría 5 errores nuevos).
+   - **Líneas 75–100:** constantes `ANCHO_MINIMO_FORMA` y
+     `ALTO_MINIMO_FORMA` (15 pt, iguales a `main.py`),
+     `MINIMO_REDIMENSIONAR` (5 pt), `ASAS` (las 8 más `"centro"`) y
+     `_ESQUINAS` (signo de crecimiento de cada esquina).
+   - **Líneas 108–147:** `listar_imagenes` (salta `xref == 0` y los
+     fantasmas `width <= 1 and height <= 1`; `movible` es `False` si
+     `transform[1]` o `transform[2]` no son 0, o sea imagen girada).
+   - **Líneas 150–184:** `listar_formas` (mismos criterios que
+     `obtener_formas_de_color`: `type == "f"`, `fill` no `None`, ≥ 15
+     pt; `movible` solo con un único item `"re"`).
+   - **Líneas 187–194:** `listar_objetos` (imágenes primero, formas
+     después).
+   - **Líneas 202–275:** `objeto_en_punto` (el último que contiene el
+     punto), `objetos_dentro` (completamente dentro),
+     `dibujos_afectados` (cuenta los demás y descuenta la propia) e
+     `imagenes_encimadas` (las otras que comparten área).
+   - **Líneas 283–311:** `borrar_objeto`: imagen con
+     `PDF_REDACT_IMAGE_PIXELS` + `PDF_REDACT_LINE_ART_NONE`, forma con
+     `PDF_REDACT_LINE_ART_REMOVE_IF_COVERED` + `PDF_REDACT_IMAGE_NONE`,
+     ambas con `PDF_REDACT_TEXT_NONE`; copia del `bbox` antes de
+     redactar.
+   - **Líneas 314–363:** `mover_objeto`: `ValueError` en español si no
+     es `movible` **antes** de tocar la página; imagen → copiar `xref`
+     y `bbox` antes de redactar y luego
+     `insert_image(rect, xref=..., keep_proportion=False)`; forma →
+     redactar **primero** y `draw_rect(..., color=None, fill=color)`
+     **después**.
+   - **Líneas 371–413:** `rect_por_asa` con validación de asa y de
+     rectángulo sin tamaño; **421–485** los internos `_rect_por_lado`
+     (una sola medida, lado opuesto fijo) y `_rect_por_esquina`
+     (proporción conservada por proyección del jalón sobre la
+     diagonal, mínimo 5 × 5 pt); **488–491** `_se_enciman`.
+2. **`tests/test_objetos.py`** (nuevo, 440 líneas, PDFs en memoria):
+   - **Líneas 35–80:** helpers: `_png` (PNG de 20 × 20 **con canal
+     alpha real**, el caso de las dos trampas), `_cerca`,
+     `_buscar_imagen` y `_pdf_imagen_en_dos_paginas` (la misma imagen
+     con el mismo `xref` en las 2 páginas).
+   - **Líneas 83–355:** 12 pruebas de objetos: transparencia del PNG
+     (83–88), borrar en la página 1 sin fantasma y sin tocar la 2
+     (91–109), fantasmas de 1 px fuera de la lista (112–131), mover
+     imagen con las dos trampas y texto intacto (134–160), borrar
+     forma dejando línea y texto (163–183), mover forma simple
+     conservando color (186–211), forma de varios items no movible con
+     `ValueError` y página sin cambios (214–236), `dibujos_afectados`
+     (239–266), `imagenes_encimadas` (269–295), orden de
+     `listar_objetos` (298–314), `objeto_en_punto` (317–337) y
+     `objetos_dentro` (340–355).
+   - **Líneas 358–440:** 5 pruebas de `rect_por_asa`: esquina con
+     proporción y esquina fija (358–380), lado con una sola medida
+     (383–399), `"centro"` sin cambiar tamaño (402–411), mínimo de
+     5 × 5 sin invertir (414–431) y asa desconocida con `ValueError`
+     (434–440).
+3. **`BITACORA.md`:** esta entrada (Sesión 34).
+
+**Resultado:** **pyright** → 40 errores, exactamente los mismos de
+antes de empezar (38 en `main.py` y 2 en `test_deshacer.py`, todos
+ruidos conocidos); **0 errores** en `app/objetos.py` y
+`tests/test_objetos.py`. **pytest** → 120/120 en verde (los 103
+anteriores + las 17 nuevas).
+
+**Pendiente:**
+- Sin validación visual en esta tarea: es lógica sin ventanas. La
+  validación visual de Diego viene en la Tarea 3 (selección con clic)
+  y sobre todo en la Tarea 4 (mover y redimensionar con el ratón).
+- Seguir con la Tarea 2 del diseño: corregir "Eliminar imagen" y
+  "Reemplazar imagen" en `main.py` para que usen `objetos.py`.
+
+---
+
+## Sesión 35 — 2026-12-01
+
+**Objetivo de la sesión:** Tarea 2 de `DISENO_SELECCIONAR_OBJETOS.md`: corregir
+"Eliminar imagen" y "Reemplazar imagen" para que usen `app/objetos.py`
+(borrado real con redacción, que se va solo de esa página) en vez de
+`pagina.delete_image`, y que `obtener_todas_las_imagenes` deje de ver
+los fantasmas de 1x1.
+
+**Actividades realizadas:**
+1. **`app/main.py`:**
+   - **Línea 62:** `import objetos` (junto a los demás módulos locales
+     de `app/`).
+   - **Líneas 1358–1370:** `obtener_todas_las_imagenes` ahora hace
+     `return objetos.listar_imagenes(pagina)`: mismos campos de siempre
+     (`bbox`, `xref`) más los nuevos del diseño (`tipo`, `movible`),
+     y ya no devuelve las imágenes con `xref == 0` ni los FANTASMAS de
+     1x1 que dejaba `delete_image`. Docstring nuevo que documenta la
+     trampa 1 (quien llame después de un cambio debe volver a pedir la
+     página con `self.documento[numero_pagina]`).
+   - **Línea 1882** ("Reemplazar imagen") y **línea 1917** ("Eliminar
+     imagen"): `pagina.delete_image(imagen["xref"])` +
+     `pagina.clean_contents()` → `objetos.borrar_objeto(pagina, imagen)`.
+     Nada más del método cambia: mismos diálogos, mismo
+     `registrar_cambio(...)`, mismo `except` con
+     `_revertir_cambio_fallido()`.
+   - Trampa 1 revisada en el flujo: `redibujar_pagina_individual` (línea
+     1119) y `refrescar_recuadros_pagina` (línea 1145) ya vuelven a pedir
+     `self.documento[numero_pagina]` antes de redibujar o listar, y el
+     clic recién entra con `pagina = self.documento[numero_pagina]`
+     (línea 1041): no hizo falta tocarlos.
+2. **`tests/test_deshacer.py`** (2 pruebas nuevas: 120 → 122):
+   - **Líneas 45–60:** helper `_documento_con_imagen_en_dos_paginas`
+     (la misma imagen roja con el MISMO `xref` en las 2 páginas).
+   - **Líneas 418–479:**
+     `test_eliminar_imagen_no_la_quita_de_la_otra_pagina` — menú
+     simulado igual que en `test_fallo_al_reemplazar_imagen_revuelve_el_documento`
+     (botón "Eliminar imagen" + `question` en `Yes`); comprueba los
+     campos nuevos del diccionario, que en la página 1 quedan 0 imágenes
+     y 0 `get_image_info` (o sea, sin fantasma), que la página 2 sigue
+     con el mismo `xref` y el pixel rojo, y que queda un paso de
+     Deshacer ("Eliminar imagen"). Trampa 1: páginas nuevas con
+     `documento[n]` antes de listar.
+   - **Líneas 482–508:**
+     `test_obtener_todas_las_imagenes_no_devuelve_fantasmas` — con el
+     `delete_image` viejo queda el recuadro 1x1 con `xref != 0` (por eso
+     el filtro anterior sí lo devolvía) y el método nuevo no lo lista.
+3. **`BITACORA.md`:** esta entrada (Sesión 35).
+
+**Resultado:** **pyright** → 40 errores, exactamente los mismos de antes
+de empezar (38 en `main.py` y 2 en `test_deshacer.py`, todos ruidos
+conocidos: enums cortos de Qt, `PDF_ENCRYPT_AES_256`, `Document` contra
+`Iterable` y `pixmap_limpio`); 0 errores nuevos. **pytest** → 122/122 en
+verde (los 120 anteriores + las 2 nuevas).
+
+**Pendiente:**
+- 👁️ **Validación visual de Diego:** borrar el logo en la página 1 de
+  una ficha técnica de 2 páginas y comprobar que sigue en la 2.
+- Seguir con la Tarea 3 del diseño: selección con clic, Ctrl + clic,
+  Ctrl + arrastrar, Supr y doble clic.
+
+---
+
 <!-- Copia el bloque de abajo cada vez que trabajemos una nueva sesión -->
 <!--
 ## Sesión N — YYYY-MM-DD

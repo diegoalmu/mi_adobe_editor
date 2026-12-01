@@ -101,4 +101,15 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
 - Manual de usuario
 - Capturas de pantalla de cada función
 - Video demo corto
-- README final pulido para GitHub
+- README final pulido para GitHub, **bilingüe**: `README.md` en inglés (lo
+  primero que ve quien llega al repo público) y `README.es.md` en español, con
+  un enlace entre los dos; descripción y temas del repo en GitHub en inglés.
+  El README aclara que el código y los comentarios están en español (se
+  quedan así a propósito: no se traduce el código)
+- Reordenar el README: el párrafo de "Estado actual" se volvió un bloque muy
+  largo; y quitar la nota vieja que dice que la carpeta `tests/` no existe
+
+## Futuro — Interfaz en dos idiomas (diseño aparte, sin fecha)
+- Que la ventana salga en inglés o español según el idioma del sistema, con el
+  sistema de traducciones de Qt (`tr()` y archivos `.ts`/`.qm`). Es lo que de
+  verdad permite que alguien que no habla español use el programa

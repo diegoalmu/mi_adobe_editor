@@ -42,6 +42,24 @@ def _documento_con_imagen():
     return documento
 
 
+def _documento_con_imagen_en_dos_paginas():
+    """PDF en memoria con la MISMA imagen (mismo `xref`) en las 2 paginas."""
+    documento = fitz.open()
+    documento.new_page(width=595, height=842)
+    documento.new_page(width=595, height=842)
+    # Se recargan las paginas: al crear la segunda, PyMuPDF invalida
+    # el enlace de la primera.
+    pagina1 = documento[0]
+    pagina2 = documento[1]
+    pixeles = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 8, 8))
+    pixeles.set_rect(pixeles.irect, (255, 0, 0))
+    xref = pagina1.insert_image(
+        fitz.Rect(72, 72, 172, 172), pixmap=pixeles
+    )
+    pagina2.insert_image(fitz.Rect(72, 72, 172, 172), xref=xref)
+    return documento, xref
+
+
 def _cerrar_documento_de(ventana):
     """Cierra el documento que quede abierto en la ventana (si hay uno)."""
     if ventana.documento is not None:
@@ -392,6 +410,99 @@ def test_fallo_al_reemplazar_imagen_revuelve_el_documento(tmp_path, monkeypatch)
         # el cambio fallido nunca existio: no queda ni deshacer ni rehacer
         assert not ventana.historial.puede_deshacer()
         assert not ventana.historial.puede_rehacer()
+    finally:
+        _cerrar_documento_de(ventana)
+        ventana.close()
+
+
+def test_eliminar_imagen_no_la_quita_de_la_otra_pagina(monkeypatch):
+    """Tarea 2: "Eliminar imagen" usa objetos.borrar_objeto, no delete_image.
+
+    El PDF repite la MISMA imagen (mismo `xref`) en las 2 paginas. Con el
+    menu "Eliminar imagen" en la 1, la imagen se va SOLO de ahi: no queda
+    el recuadro fantasma de 1x1 que deja `delete_image` y la 2 sigue con
+    ella (con el borrado viejo desaparecia de las dos).
+
+    Trampa 1 del diseno: despues de borrar se vuelve a pedir la pagina
+    con `documento[n]` antes de listar (la pagina vieja sigue con la
+    cache de `get_image_info`).
+    """
+
+    class _BotonFalso:
+        def text(self):
+            return "Eliminar imagen"
+
+    monkeypatch.setattr(QMessageBox, "exec", lambda *args, **kwargs: 0)
+    monkeypatch.setattr(
+        QMessageBox, "clickedButton",
+        lambda *args, **kwargs: _BotonFalso(),
+    )
+    monkeypatch.setattr(
+        QMessageBox, "question",
+        lambda *args, **kwargs: QMessageBox.StandardButton.Yes,
+    )
+
+    ventana = EditorPDF()
+    try:
+        documento, xref = _documento_con_imagen_en_dos_paginas()
+        ventana.cargar_documento(documento, None)
+        imagenes = ventana.obtener_todas_las_imagenes(_pagina_de(ventana, 0))
+        assert len(imagenes) == 1
+        # los campos de siempre (bbox y xref) mas los nuevos del diseno
+        assert set(imagenes[0]) == {"bbox", "xref", "tipo", "movible"}
+        assert imagenes[0]["tipo"] == "imagen"
+        assert _color_en_pagina(_pagina_de(ventana, 1), 100, 100) == (255, 0, 0)
+
+        ventana.editar_imagen(_pagina_de(ventana, 0), imagenes[0])
+
+        # Trampa 1: paginas NUEVAS antes de listar.
+        pagina1 = _documento_de(ventana)[0]
+        pagina2 = _documento_de(ventana)[1]
+        assert ventana.obtener_todas_las_imagenes(pagina1) == []
+        # ademas no quedo el recuadro fantasma de 1x1
+        assert pagina1.get_image_info(xrefs=True) == []
+        # la pagina 2 sigue con la MISMA imagen
+        assert [
+            imagen["xref"]
+            for imagen in ventana.obtener_todas_las_imagenes(pagina2)
+        ] == [xref]
+        assert _color_en_pagina(pagina2, 100, 100) == (255, 0, 0)
+        # el borrado quedo registrado: un solo paso de Deshacer
+        assert ventana.historial.descripcion_deshacer() == "Eliminar imagen"
+
+        ventana.deshacer_cambio()
+        assert len(
+            ventana.obtener_todas_las_imagenes(_documento_de(ventana)[0])
+        ) == 1
+    finally:
+        _cerrar_documento_de(ventana)
+        ventana.close()
+
+
+def test_obtener_todas_las_imagenes_no_devuelve_fantasmas():
+    """Tarea 2: obtener_todas_las_imagenes usa objetos.listar_imagenes.
+
+    `delete_image` NO borra la imagen: deja un recuadro fantasma de 1x1
+    que `get_image_info` sigue listando como imagen, con `xref` distinto
+    de 0 (por eso el filtro viejo, que solo miraba el xref, si lo
+    devolvia). El filtro nuevo lo salta.
+    """
+    ventana = EditorPDF()
+    try:
+        ventana.cargar_documento(_documento_con_imagen(), None)
+        pagina = _pagina_de(ventana)
+        xref = pagina.get_image_info(xrefs=True)[0]["xref"]
+        pagina.delete_image(xref)  # el bug viejo: deja el fantasma
+
+        # Trampa 1: pagina NUEVA antes de listar.
+        pagina_nueva = _documento_de(ventana)[0]
+        crudas = pagina_nueva.get_image_info(xrefs=True)
+        assert len(crudas) == 1
+        # el fantasma trae un xref distinto de 0: por eso el filtro
+        # viejo (que solo miraba el xref) si lo devolvia
+        assert crudas[0]["xref"] != 0
+        assert crudas[0]["width"] <= 1 and crudas[0]["height"] <= 1
+        assert ventana.obtener_todas_las_imagenes(pagina_nueva) == []
     finally:
         _cerrar_documento_de(ventana)
         ventana.close()

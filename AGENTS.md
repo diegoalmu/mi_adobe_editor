@@ -14,7 +14,7 @@ Licencia AGPL-3.0. Código y comentarios en español.
   `iniciar.bat` se conserva solo para quien use Windows)
 - Entorno virtual: `venv/` (Linux). Usar SIEMPRE `venv/bin/python`,
   nunca el `python3` del sistema ni `pip` global.
-- Plan vigente: `DISENO_FORMULARIOS.md`
+- Plan vigente: `DISENO_SELECCIONAR_OBJETOS.md`
 
 ## Reglas de trabajo
 

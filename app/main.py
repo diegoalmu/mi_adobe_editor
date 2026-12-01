@@ -59,6 +59,7 @@ from formularios import (
     rect_para_campo, sugerir_nombre, validar_nombre_nuevo,
 )
 from historial import HistorialCambios
+import objetos
 from panel_formularios import PanelFormularios
 
 
@@ -1355,12 +1356,18 @@ class EditorPDF(QMainWindow):
         return None
 
     def obtener_todas_las_imagenes(self, pagina):
-        """Devuelve una lista de {'bbox': fitz.Rect, 'xref': int} por cada imagen de la pagina."""
-        imagenes = []
-        for info in pagina.get_image_info(xrefs=True):
-            if info.get("xref"):  # 0 significa que no se pudo identificar el objeto
-                imagenes.append({"bbox": fitz.Rect(info["bbox"]), "xref": info["xref"]})
-        return imagenes
+        """Devuelve las imagenes de la pagina como diccionarios de objeto.
+
+        Cada diccionario trae ademas de los campos de siempre ('bbox' y
+        'xref') los nuevos del diseno: 'tipo' y 'movible'. El filtro lo
+        hace `objetos.listar_imagenes`: se saltan las que no se pueden
+        identificar (xref 0) y los FANTASMAS de 1x1 que deja
+        `pagina.delete_image`.
+
+        OJO (trampa 1): quien llame aqui despues de un cambio tiene que
+        volver a pedir la pagina con `self.documento[numero_pagina]`.
+        """
+        return objetos.listar_imagenes(pagina)
 
     # Una pagina puede tener CIENTOS de formas vectoriales chiquitas (las
     # lineas de una grafica, por ejemplo). Solo nos interesan los RELLENOS
@@ -1872,8 +1879,7 @@ class EditorPDF(QMainWindow):
                 self.registrar_cambio("Reemplazar imagen")
                 try:
                     # Borramos la imagen vieja de una vez (haya elegido clic o numeros)
-                    pagina.delete_image(imagen["xref"])
-                    pagina.clean_contents()  # limpia referencias que ya no se usan
+                    objetos.borrar_objeto(pagina, imagen)
 
                     if datos["usar_clic"]:
                         self.accion_pendiente_por_clic = lambda num_pag, punto: self.colocar_imagen_en_punto(
@@ -1908,8 +1914,7 @@ class EditorPDF(QMainWindow):
                 # (regla 4).
                 self.registrar_cambio("Eliminar imagen")
                 try:
-                    pagina.delete_image(imagen["xref"])
-                    pagina.clean_contents()  # limpia referencias que ya no se usan
+                    objetos.borrar_objeto(pagina, imagen)
                 except Exception:
                     # el borrado pudo quedar a medias: se revierte el
                     # cambio registrado y se vacia el rehacer
