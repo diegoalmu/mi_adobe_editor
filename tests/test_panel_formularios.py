@@ -161,6 +161,18 @@ def test_cargar_deshabilita_el_campo_de_solo_lectura():
     assert panel.controles["nombre_cliente"][0].isEnabled()
 
 
+def test_multilinea_tiene_altura_fija():
+    """El control multilnea queda con altura fija de unas 5 lineas:
+    su altura maxima es igual a la minima (no se estira) y es menor a
+    200 pixeles."""
+    panel = PanelFormularios()
+    panel.cargar(_campos_de_prueba())
+
+    multilinea = panel.controles["observaciones"][0]
+    assert multilinea.maximumHeight() == multilinea.minimumHeight()
+    assert multilinea.maximumHeight() < 200
+
+
 def test_cargar_no_emite_valor_cambiado():
     """Armar las filas no cuenta como cambio del usuario."""
     panel = PanelFormularios()
