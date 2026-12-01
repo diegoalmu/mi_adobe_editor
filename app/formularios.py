@@ -398,6 +398,12 @@ _MINIMO_CASILLA = 10
 # Longitud maxima del nombre de un campo nuevo.
 _MAXIMO_NOMBRE = 60
 
+# Tamano fijo del texto (en puntos) para los campos de texto multilinea:
+# 10. Con el tamano automatico (0) visores como el de GNOME ponen la
+# letra enorme en los campos multilinea; los de una linea siguen con 0
+# (automatico), que ahi si se ajusta bien al cuadro.
+_TAMANO_MULTILINEA = 10
+
 
 def validar_nombre_nuevo(documento, nombre):
     """Mensaje de error en espanol, o `""` si `nombre` se puede usar.
@@ -529,16 +535,18 @@ def crear_campo(
     setattr(widget, "field_name", nombre)
     setattr(widget, "field_type", _TIPOS_WIDGET[tipo])
     setattr(widget, "rect", fitz.Rect(rect))
-    # Borde gris y fondo azul muy claro, como en el diseno: el campo
-    # vacio se ve con borde y fondo en el programa y en Chrome. El de
-    # firma no toma el borde: PyMuPDF le pone su propia apariencia,
-    # una etiqueta "SIGN".
+    # Borde gris sin relleno: el campo va encima de lineas, cuadros o
+    # textos del documento, y un relleno los taparia. El de firma no
+    # toma el borde: PyMuPDF le pone su propia apariencia, una
+    # etiqueta "SIGN".
     setattr(widget, "border_color", (0.5, 0.5, 0.5))
     setattr(widget, "border_width", 1)
-    setattr(widget, "fill_color", (0.93, 0.95, 1.0))
     if tipo == "texto":
-        # 0 = tamano automatico del texto (se ajusta al cuadro).
-        setattr(widget, "text_fontsize", 0)
+        # Una linea: 0 = tamano automatico (se ajusta al cuadro).
+        # Multilinea: tamano fijo (_TAMANO_MULTILINEA), porque con el
+        # automatico visores como el de GNOME ponen la letra enorme.
+        tamano = _TAMANO_MULTILINEA if multilinea else 0
+        setattr(widget, "text_fontsize", tamano)
         if multilinea:
             setattr(widget, "field_flags", PDF_TX_FIELD_IS_MULTILINE)
     documento[num_pagina].add_widget(widget)

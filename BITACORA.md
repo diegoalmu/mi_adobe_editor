@@ -1687,6 +1687,268 @@ de antes + 12 nuevas).
 
 ---
 
+## Sesión 29 — 2026-10-22
+
+**Objetivo de la sesión:** Tarea 3 de `DISENO_CREAR_CAMPOS.md`:
+conectar las tres herramientas de creación de campos en `app/main.py`
+(Herramienta, flujo de creación, Deshacer y panel), con sus pruebas
+offscreen. Solo se tocó `main.py`; `formularios.py` y
+`dialogo_nuevo_campo.py` no se modificaron.
+
+**Actividades realizadas:**
+
+1. **`app/main.py`** (2225 → 2340 líneas):
+   - **Línea 48:** import de `DialogoNuevoCampo`; **líneas 57–60:**
+     import de `formularios` ampliado con `crear_campo`,
+     `rect_para_campo`, `sugerir_nombre` y `validar_nombre_nuevo`.
+   - **Líneas 313–315:** las tres herramientas nuevas en `HERRAMIENTAS`,
+     justo antes de "Editar contenido (texto e imagenes)".
+   - **Líneas 324–329:** constante `HERRAMIENTAS_CREAR_CAMPO` (nombre
+     de la herramienta → tipo de campo).
+   - **Líneas 776–778:** los tres mensajes nuevos en `actualizar_ayuda`
+     ("Arrastra un cuadro (o da un clic) donde quieras…").
+   - **Líneas 1026–1039:** en `al_seleccionar_rectangulo`, la rama que
+     manda a `crear_campo_desde_seleccion` y hace `return` **antes** del
+     bloque de anotaciones (estas herramientas no entran en
+     `descripcion_cambio`).
+   - **Líneas 1153–1231:** sección nueva con
+     `crear_campo_desde_seleccion` (línea 1158: `rect_para_campo` →
+     ventana `DialogoNuevoCampo` con `sugerir_nombre` y "Varias líneas"
+     si `rect.height >= 40` → si se cancela no se registra nada) y
+     `crear_campo_en_documento` (línea 1196: `registrar_cambio`,
+     `crear_campo`; si falla `_revertir_cambio_fallido` +
+     `QMessageBox.critical`; si sale bien redibuja la página, recarga
+     el panel, lo muestra y selecciona el campo; devuelve `True` o
+     `False`). Enums completos de Qt (`QDialog.DialogCode.Accepted`).
+2. **`tests/test_main_crear_campos.py`** (nuevo, 201 líneas, 4
+   pruebas, estilo de `tests/test_main_formularios.py`): creación con
+   su efecto en documento, panel y acción "Mostrar campos" (línea 75);
+   deshacer/rehacer (línea 114); nombre repetido → `False`, documento
+   intacto, sin paso en Deshacer y `QMessageBox.critical` con
+   `monkeypatch` (línea 146); las tres herramientas en el desplegable,
+   juntas y antes de "Editar contenido" (línea 182).
+3. **`BITACORA.md`:** esta entrada (Sesión 29).
+
+**Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos
+(38 en `main.py` y 2 en `test_deshacer.py`), ninguno en los archivos
+nuevos y ninguna línea con error dentro de los rangos modificados;
+**pytest** → 99/99 en verde (95 de antes + 4 nuevas).
+
+**Pendiente:**
+- **Validación visual de Diego** (la pide esta tarea): abrir un PDF
+  sin campos, crear un campo de texto de una línea, uno multilínea,
+  una casilla y una firma; llenarlos desde el panel; `Ctrl+Z` y
+  `Ctrl+Y`; "Guardar como" y abrir el resultado en Chrome o Firefox
+  para escribir en los campos.
+- Tarea 4: documentación (`README.md`, `ROADMAP.md` y marcar este
+  diseño como completado).
+
+---
+
+## Sesión 30 — 2026-12-01
+
+**Objetivo de la sesión:** Corrección de la Tarea 3 de
+`DISENO_CREAR_CAMPOS.md` (no es tarea nueva): en
+`crear_campo_en_documento` solo se atrapaba `ValueError`, así que si
+PyMuPDF fallaba con otra excepción (por ejemplo `RuntimeError` en
+`add_widget`) el paso quedaba registrado en Deshacer, el documento no
+se revertía y no había mensaje.
+
+**Actividades realizadas:**
+
+1. **`app/main.py`** — **línea 1222**, en `crear_campo_en_documento`
+   (líneas 1196–1230): `except ValueError as error:` pasó a
+   `except Exception as error:`, igual que el resto del archivo (21
+   ocurrencias). No se tocó nada más del método: sigue registrando el
+   cambio antes con `registrar_cambio`, revirtiendo con
+   `_revertir_cambio_fallido()` y avisando con `QMessageBox.critical`.
+2. **`tests/test_main_crear_campos.py`** (201 → 243 líneas, 4 → 5
+   pruebas) — **línea 16:** import `import main as modulo_main`
+   (mismo estilo que `test_deshacer.py`); **líneas 183–221:** prueba
+   nueva `test_fallo_inesperado_de_crear_campo_revuelve_todo`: con
+   `monkeypatch` sustituye `modulo_main.crear_campo` por una función
+   que lanza `RuntimeError` y `QMessageBox.critical` por una que
+   registra las llamadas; comprueba que devuelve `False`, el documento
+   queda sin campos, no queda paso en Deshacer y `QMessageBox.critical`
+   se llamó una sola vez.
+3. **`BITACORA.md`:** esta entrada (Sesión 30).
+
+**Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos
+(38 en `main.py` y 2 en `test_deshacer.py`), ninguno en
+`test_main_crear_campos.py` ni en los rangos modificados;
+**pytest** → 100/100 en verde (99 de antes + 1 nueva).
+
+**Pendiente:**
+- Validación visual de Diego (pendiente de la Sesión 29): crear un
+  campo de texto de una línea, uno multilínea, una casilla y una
+  firma; llenarlos desde el panel; `Ctrl+Z` y `Ctrl+Y`; "Guardar
+  como" y abrir el resultado en Chrome o Firefox.
+- Tarea 4 de `DISENO_CREAR_CAMPOS.md`: documentación (`README.md`,
+  `ROADMAP.md` y marcar este diseño como completado).
+
+---
+
+## Sesión 31 — 2026-12-01
+
+**Objetivo de la sesión:** Sección "Ajustes tras la validación
+visual" de `DISENO_CREAR_CAMPOS.md` (antes de la Tarea 4): quitar el
+relleno de los campos creados y ponerle altura fija al control
+multilínea del panel, con el espacio sobrante del panel al final.
+
+**Actividades realizadas:**
+
+1. **`app/formularios.py`** (565 → 564 líneas) — en `crear_campo`
+   (líneas 495–554): **líneas 532–535** el comentario pasó a decir
+   "Borde gris sin relleno: el campo va encima de lineas, cuadros o
+   textos del documento, y un relleno los taparia" (antes hablaba de
+   fondo azul claro) y se quitó la línea
+   `setattr(widget, "fill_color", (0.93, 0.95, 1.0))` (antes, línea
+   538). No se tocó nada más de la función: siguen `border_color` y
+   `border_width` (líneas 536–537) y todo lo demás igual.
+2. **`app/panel_formularios.py`** (285 → 315 líneas):
+   - **`_TextoMultilinea`** (líneas 51–81): docstring actualizado;
+     constante `_LINEAS = 5` (**línea 65**) y `__init__` nuevo
+     (**líneas 67–77**) que calcula la altura con
+     `fontMetrics().lineSpacing() * 5 + documentMargin() * 2 +
+     frameWidth() * 2` (margenes del documento y del marco, sin
+     pixeles sueltos) y la fija con `setFixedHeight` (**línea 77**);
+     con la fuente por defecto da 95 px (5 lineas visibles).
+   - **`cargar`** (líneas 129–163): docstring ampliado
+     (**líneas 137–141**); **líneas 144–147** ponen en 0 el
+     estiramiento de todas las filas antes de vaciar el grid (el
+     `rowCount()` no baja aunque se quiten los items, asi que sin
+     esto cada recarga acumulaba una fila mas estirada) y **línea
+     163** pone `setRowStretch(len(campos), 1)` en la fila siguiente
+     a la ultima.
+3. **`tests/test_crear_campos.py`** (326 → 358 líneas, 20 → 21
+   pruebas) — **líneas 133–161:** nueva
+   `test_campo_de_texto_guarda_sin_relleno_y_con_borde`: crea un campo
+   de texto, guarda con `tobytes()`, reabrir y comprueba (con
+   `getattr`, como en `test_formularios.py`) que el widget tiene
+   `fill_color` en `None` y `border_color` con valor.
+4. **`tests/test_panel_formularios.py`** (306 → 318 líneas, 9 → 10
+   pruebas) — **líneas 164–173:** nueva
+   `test_multilinea_tiene_altura_fija`: al cargar el campo multilnea
+   su `maximumHeight()` es igual al `minimumHeight()` y menor a 200
+   pixeles.
+5. **`BITACORA.md`:** esta entrada (Sesión 31).
+
+**Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos
+(38 en `main.py` y 2 en `test_deshacer.py`), ninguno en los cuatro
+archivos tocados; **pytest** → 102/102 en verde (100 de antes + 2
+nuevas).
+
+**Pendiente:**
+- Validación visual de Diego: ver que los campos creados se ven sin
+  relleno (se ve lo que hay debajo) y que el cuadro multilnea del
+  panel mide unas 5 lineas, con el espacio sobrante al final.
+- Tarea 4 de `DISENO_CREAR_CAMPOS.md`: documentación (`README.md`,
+  `ROADMAP.md` y marcar este diseño como completado).
+
+---
+
+## Sesión 32 — 2026-12-01
+
+**Objetivo de la sesión:** Tarea 4 de `DISENO_CREAR_CAMPOS.md`:
+documentación (`README.md`, `ROADMAP.md` y marcar el diseño como
+completado). Solo documentación, sin cambios de código.
+
+**Actividades realizadas:**
+
+1. **`DISENO_CREAR_CAMPOS.md`** (295 → 307 líneas):
+   - Bloque de "✅ COMPLETADO (Tareas 1–4, 2026-12-01)" al inicio del
+     documento (**líneas 3–14**), al estilo de `DISENO_FORMULARIOS.md`:
+     qué quedó hecho (las tres herramientas, la ventana "Nuevo campo",
+     Deshacer/Rehacer, panel con el campo seleccionado, campos con borde
+     gris y sin relleno, documentación en `README.md` y `ROADMAP.md`) y
+     sus limitaciones (solo texto/casilla/firma, no se mueven ni se
+     renombran y se usa `Ctrl+Z`, la firma no se firma aquí, sin
+     formato ni cálculos).
+   - Los cuatro títulos de tarea marcados con ✅ (**líneas 158, 201,
+     229 y 269**), igual que en `DISENO_FORMULARIOS.md` y
+     `DISENO_DESHACER.md`.
+2. **`README.md`** (144 → 157 líneas):
+   - **Líneas 24–25:** el punto del checklist "Crear campos de formulario
+     nuevos (texto, casilla, firma)" pasó de `[ ]` a `[x]` con enlace a
+     `DISENO_CREAR_CAMPOS.md`.
+   - **"Estado actual" (líneas 34–58):** el encabezado pasó de
+     "octubre 2026" a "diciembre 2026" y ahora dice que la Fase 5 está
+     completa: parte 1 (llenar campos) y parte 2 (crear campos, con las
+     tres herramientas, la ventana "Nuevo campo", borde gris sin
+     relleno, Deshacer/Rehacer y funcionando al guardar).
+   - **"📝 Limitaciones conocidas de los formularios" (líneas 78–95):**
+     reescritas: (1) solo se crean texto, casilla y firma, no se mueven
+     ni se renombran y se usa `Ctrl+Z`, (2) **los campos creados se ven
+     con borde gris y sin relleno** (se ve lo que hay debajo), (3) la
+     firma no se firma aquí (Fase 7; la única firma sigue siendo la de
+     imagen), (4) sin formato, validación ni cálculos (sin JavaScript),
+     (5) XFA, (6) no se aplana el formulario.
+   - **Pendientes (líneas 96–98):** ya no incluye "crear campos de
+     formulario nuevos (Fase 5, parte 2)".
+3. **`ROADMAP.md`** (93 → 104 líneas) — Fase 5 (**líneas 45–74**):
+   título de "parte 1 completada" a "✅ (completada, partes 1 y 2)";
+   nuevo punto `[x]` de crear campos (plan `DISENO_CREAR_CAMPOS.md`,
+   Tareas 1–4) y el pendiente de la parte 2 pasa a hecho; seis
+   limitaciones conocidas reescritas al estilo de la Fase 4, con la
+   1.ª (solo texto/casilla/firma, no se mueven ni renombran) y la 2.ª
+   (**borde gris sin relleno**) nuevas, la firma sin certificado, sin
+   formato/cálculos, XFA y no aplanar.
+4. **`BITACORA.md`:** esta entrada (Sesión 32).
+
+**Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos
+(38 en `main.py` y 2 en `test_deshacer.py`), ninguno nuevo y sin tocar
+código; **pytest** → 102/102 en verde (sin cambios de código, todo
+sigue igual).
+
+**Pendiente:**
+- Validación visual de Diego: revisar el README (checklist, estado
+  actual y limitaciones de los formularios), el ROADMAP (Fase 5) y
+  este diseño marcado como completado.
+
+---
+
+## Sesión 33 — 2026-12-01
+
+**Objetivo de la sesión:** Ajuste tras la validación visual de
+`DISENO_CREAR_CAMPOS.md`: los campos de texto multilínea se crean con
+tamaño de letra fijo 10, porque con el tamaño automático (0) visores
+como el de GNOME ponen la letra enorme. Los de una línea siguen con 0
+(automático). No es una tarea nueva del diseño.
+
+**Actividades realizadas:**
+
+1. **`app/formularios.py`** (564 → 573 líneas):
+   - **Líneas 401–405:** constante nueva `_TAMANO_MULTILINEA = 10`
+     junto a las otras constantes de la sección CREAR CAMPOS, con
+     comentario que explica el motivo (el tamaño automático deja la
+     letra enorme en los multilínea según visores como el de GNOME).
+   - **`crear_campo` (líneas 544–551):** `text_fontsize` ya no es 0
+     fijo para todo el texto: el multilínea recibe
+     `_TAMANO_MULTILINEA` (10) y el de una línea sigue con 0
+     (automático), con el motivo comentado en el código.
+2. **`tests/test_crear_campos.py`** (358 → 395 líneas): prueba nueva
+   **`test_texto_multilinea_guarda_tamano_fijo_y_el_de_una_linea_automatico`
+   (líneas 165–199):** crea un campo de texto de una línea y uno
+   multilínea, guarda con `tobytes()`, reabre y comprueba que el de
+   una línea queda con `text_fontsize` 0 y el multilínea con 10 (con
+   `getattr`, por el mismo motivo de pyright que en las demás pruebas
+   de widgets).
+3. **`DISENO_CREAR_CAMPOS.md`** (307 → 314 líneas): tercer punto en
+   "🔧 Ajustes tras la validación visual" (**líneas 295–301**) con el
+   cambio y su motivo.
+4. **`BITACORA.md`:** esta entrada (Sesión 33).
+
+**Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos
+(38 en `main.py` y 2 en `test_deshacer.py`), ninguno nuevo;
+**pytest** → 103/103 en verde (los 102 anteriores + la prueba nueva).
+
+**Pendiente:**
+- Validación visual de Diego: crear un campo multilínea, guardarlo y
+  abrirlo en GNOME (Evince) para confirmar que la letra ya no sale
+  enorme; el de una línea debe seguir ajustándose solo.
+
+---
+
 <!-- Copia el bloque de abajo cada vez que trabajemos una nueva sesión -->
 <!--
 ## Sesión N — YYYY-MM-DD

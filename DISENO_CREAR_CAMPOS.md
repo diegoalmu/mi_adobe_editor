@@ -1,5 +1,17 @@
 # 📝 Diseño — Crear campos de formulario (Fase 5, parte 2)
 
+> **✅ COMPLETADO (Tareas 1–4, 2026-12-01).** Tres herramientas nuevas en
+> el desplegable **Herramienta** ("Crear campo de texto", "Crear casilla"
+> y "Crear campo de firma") con la ventana "Nuevo campo", validación del
+> nombre, paso de Deshacer/Rehacer y el panel "Campos del formulario"
+> mostrando el campo nuevo seleccionado. Los campos creados quedan con
+> borde gris y **sin relleno** (se ve lo que hay debajo). Documentación
+> en `README.md` y `ROADMAP.md`.
+>
+> Limitaciones: solo texto, casilla y firma; no se mueven ni se
+> renombran (si quedó mal, `Ctrl+Z` y se vuelve a crear); la firma no se
+> firma aquí; sin formato, validación ni cálculos.
+
 > Documento de diseño para **crear campos nuevos** en un PDF: texto,
 > casilla y firma. Continúa `DISENO_FORMULARIOS.md` (parte 1: llenar los
 > campos que el PDF ya trae). Mismo método de siempre: diseño primero,
@@ -18,8 +30,8 @@ formato hecho en Word) en un formulario que se pueda llenar:
 3. Se abre una ventana pequeña **"Nuevo campo"** que pide el nombre (ya
    viene sugerido, por ejemplo `texto_1`) y, en los de texto, si es
    multilínea.
-4. Al aceptar, el campo queda en la página con borde gris y fondo azul
-   claro, el panel "Campos del formulario" se muestra con el campo nuevo
+4. Al aceptar, el campo queda en la página con borde gris y **sin
+   relleno** (se ve lo que hay debajo), el panel "Campos del formulario" se muestra con el campo nuevo
    seleccionado y ya se puede llenar desde ahí.
 5. Cada campo creado es un paso de `Ctrl+Z`.
 6. Al guardar, el campo funciona en cualquier visor (Chrome, Edge,
@@ -37,8 +49,8 @@ sorpresa como la de los botones de opción en PyMuPDF 2.0:
   `"firma"`.
 - `escribir_valor()` (parte 1) los llena sin ningún cambio, y los valores
   persisten al guardar con `tobytes()` y volver a abrir.
-- Con `border_color`, `border_width` y `fill_color` los campos vacíos se
-  ven con borde y fondo, tanto en el programa como en el motor de Chrome
+- Con `border_color` y `border_width` los campos vacíos se
+  ven con borde, tanto en el programa como en el motor de Chrome
   (pdfium). El campo de firma no toma el borde: PyMuPDF le pone su propia
   apariencia, una etiqueta "SIGN", que también se ve en ambos.
 - ⚠️ **PyMuPDF deja crear dos campos con el mismo nombre.** Eso produce un
@@ -71,7 +83,6 @@ widget.field_type = PDF_WIDGET_TYPE_TEXT   # o CHECKBOX, SIGNATURE
 widget.rect = rect
 widget.border_color = (0.5, 0.5, 0.5)      # gris
 widget.border_width = 1
-widget.fill_color = (0.93, 0.95, 1.0)      # azul muy claro
 widget.text_fontsize = 0                   # solo texto: tamaño automático
 widget.field_flags = PDF_TX_FIELD_IS_MULTILINE  # solo texto multilínea
 pagina.add_widget(widget)
@@ -144,7 +155,7 @@ tipos).
 
 ## 📋 Tareas (en orden, una por sesión de OpenCode)
 
-### Tarea 1 — `app/formularios.py`: crear campos (sin ventanas)
+### Tarea 1 ✅ — `app/formularios.py`: crear campos (sin ventanas)
 
 Agregar al final de `app/formularios.py`, sin modificar las funciones
 que ya existen (actualizar solo el docstring del módulo para listar las
@@ -187,7 +198,7 @@ nuevas):
     casilla arrastrada sale cuadrada; un cuadro que se sale de la página
     se recorta; un clic pegado al borde derecho lanza `ValueError`.
 
-### Tarea 2 — `app/dialogo_nuevo_campo.py`: la ventana "Nuevo campo"
+### Tarea 2 ✅ — `app/dialogo_nuevo_campo.py`: la ventana "Nuevo campo"
 
 - `DialogoNuevoCampo(QDialog)` con:
   - `__init__(self, tipo, nombre_sugerido, multilinea_inicial, validar, parent=None)`,
@@ -215,7 +226,7 @@ nuevas):
   - `obtener_valores()` devuelve el nombre sin espacios al inicio ni al
     final y el estado de "Varias líneas".
 
-### Tarea 3 — Conectar en `app/main.py` (👁️ validación visual)
+### Tarea 3 ✅ — Conectar en `app/main.py` (👁️ validación visual)
 
 - Agregar a `HERRAMIENTAS`, justo antes de "Editar contenido (texto e
   imagenes)": `"Crear campo de texto"`, `"Crear casilla"` y `"Crear
@@ -255,7 +266,7 @@ nuevas):
   panel; `Ctrl+Z` y `Ctrl+Y`; "Guardar como" y abrir el resultado en
   Chrome o Firefox para escribir en los campos.
 
-### Tarea 4 — Documentación
+### Tarea 4 ✅ — Documentación
 
 - `README.md` (función "Crear campos de formulario"), `ROADMAP.md` (Fase
   5, parte 2 completada, con sus limitaciones), `BITACORA.md`, y marcar
@@ -263,6 +274,31 @@ nuevas):
 - Limitaciones a documentar: solo texto, casilla y firma; no se mueven
   ni se renombran (se usa `Ctrl+Z`); la firma no se firma aquí; sin
   formato ni cálculos.
+
+## 🔧 Ajustes tras la validación visual (2026-12-01)
+
+La prueba visual de Diego (Tareas 1–3) salió bien, también en Chrome, y
+dejó tres ajustes (los dos primeros antes de la Tarea 4 y el tercero después):
+
+1. **Sin relleno en los campos creados.** El fondo azul claro de la
+   primera versión era opaco: un campo multilínea puesto sobre la tabla
+   "Características" de una ficha técnica la tapó por completo. En los
+   formularios reales los campos se ponen encima de líneas, cuadros o
+   textos del documento, así que el relleno se quita y queda solo el
+   borde gris. Comprobado en PyMuPDF 1.28.2: sin `fill_color` el texto
+   de abajo se sigue viendo y el borde se dibuja igual.
+2. **El control multilínea del panel no se estira.** En el panel
+   "Campos del formulario" el cuadro de un campo multilínea crecía hasta
+   ocupar todo el alto. Debe tener una altura fija de unas 5 líneas, y el
+   espacio sobrante del panel debe quedar al final, debajo de la última
+   fila.
+3. **Los campos multilínea van con tamaño de letra fijo (10).**
+   `crear_campo` usaba `text_fontsize = 0` (tamaño automático) en todos
+   los campos de texto. En los de una línea eso se ajusta bien al cuadro,
+   pero en los multilínea visores como el de GNOME (Evince) toman ese 0
+   como tamaño base y ponen la letra enorme. Ahora los multilínea se
+   crean con `text_fontsize = 10` (constante `_TAMANO_MULTILINEA` en
+   `app/formularios.py`); los de una línea siguen con 0 (automático).
 
 ## 📝 Prompt para cada tarea
 

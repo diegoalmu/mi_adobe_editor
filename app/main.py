@@ -45,6 +45,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtCore import Qt, QRect, QSize, Signal, QTranslator, QLibraryInfo, QLocale
 
+from dialogo_nuevo_campo import DialogoNuevoCampo
 from editor_texto import (
     BarraFormato, EditorTextoInline, calcular_altura_editor,
     documento_a_fragmentos, tamano_pdf_a_editor,
@@ -53,7 +54,10 @@ from formato_html import (
     CARPETA_FUENTES_WINDOWS, cabe_texto_con_formato, css_tipografias,
     fragmentos_a_html, insertar_texto_con_formato, tipografias_disponibles,
 )
-from formularios import escribir_valor, es_solo_xfa, listar_campos
+from formularios import (
+    crear_campo, escribir_valor, es_solo_xfa, listar_campos,
+    rect_para_campo, sugerir_nombre, validar_nombre_nuevo,
+)
 from historial import HistorialCambios
 from panel_formularios import PanelFormularios
 
@@ -306,8 +310,22 @@ class EditorPDF(QMainWindow):
         "Linea",
         "Circulo",
         "Firma (imagen)",
+        "Crear campo de texto",
+        "Crear casilla",
+        "Crear campo de firma",
         "Editar contenido (texto e imagenes)",
     ]
+
+    # Nombre de la herramienta en el desplegable -> tipo de campo que
+    # crea (DISENO_CREAR_CAMPOS.md, Tarea 3). Estas tres herramientas
+    # NO son anotaciones: al_seleccionar_rectangulo las manda con
+    # crear_campo_desde_seleccion y se sale antes del bloque de
+    # anotaciones, por eso no estan en `descripcion_cambio`.
+    HERRAMIENTAS_CREAR_CAMPO = {
+        "Crear campo de texto": "texto",
+        "Crear casilla": "casilla",
+        "Crear campo de firma": "firma",
+    }
 
     def __init__(self):
         super().__init__()
@@ -755,6 +773,9 @@ class EditorPDF(QMainWindow):
             "Linea": "Arrastra desde el inicio hasta el final de la linea.",
             "Circulo": "Arrastra para dibujar un circulo/ovalo.",
             "Firma (imagen)": "Arrastra un cuadro donde quieras colocar tu firma (cargala antes con 'Cargar firma...').",
+            "Crear campo de texto": "Arrastra un cuadro (o da un clic) donde quieras el campo de texto; en la ventana que se abre pones su nombre.",
+            "Crear casilla": "Arrastra un cuadro (o da un clic) donde quieras la casilla; en la ventana que se abre pones su nombre.",
+            "Crear campo de firma": "Arrastra un cuadro (o da un clic) donde quieras el campo de firma; en la ventana que se abre pones su nombre.",
             "Editar contenido (texto e imagenes)": "Recuadros AZULES = texto, VERDES = imagenes. Da clic dentro de cualquiera para editarlo (no hace falta arrastrar).",
         }
         self.statusBar().showMessage(mensajes.get(herramienta, ""))
@@ -1002,6 +1023,20 @@ class EditorPDF(QMainWindow):
             self._seleccionar_campo_en_punto(numero_pagina, rect_pdf)
             return
 
+        # Crear campos de formulario nuevos (DISENO_CREAR_CAMPOS.md,
+        # Tarea 3): se salen ANTES del bloque de anotaciones y no
+        # entran en el diccionario `descripcion_cambio`. La copia de
+        # Deshacer se registra despues, dentro de
+        # crear_campo_en_documento, cuando el usuario acepta la
+        # ventana "Nuevo campo".
+        if herramienta in self.HERRAMIENTAS_CREAR_CAMPO:
+            self.crear_campo_desde_seleccion(
+                numero_pagina,
+                rect_pdf,
+                self.HERRAMIENTAS_CREAR_CAMPO[herramienta],
+            )
+            return
+
         pagina = self.documento[numero_pagina]
 
         # Tarea 3 del diseno: ANTES de cada cambio se registra una copia
@@ -1113,6 +1148,86 @@ class EditorPDF(QMainWindow):
         etiqueta.setPixmap(
             self.dibujar_cajas_de_texto(etiqueta.pixmap_limpio, parrafos, imagenes, formas)
         )
+
+    # ---------------------------------------------------------------
+    # CREAR CAMPOS DE FORMULARIO NUEVOS (DISENO_CREAR_CAMPOS.md,
+    # Tarea 3): las herramientas "Crear campo de texto", "Crear
+    # casilla" y "Crear campo de firma"
+    # ---------------------------------------------------------------
+
+    def crear_campo_desde_seleccion(self, numero_pagina, rect_pdf, tipo):
+        """Flujo completo para crear un campo donde el usuario marco.
+
+        1. `rect_para_campo` ajusta el cuadro: tamano estandar si solo
+           hubo un clic, casilla cuadrada si arrastro, y recorte a los
+           limites de la pagina. Si el resultado no sirve (por ejemplo
+           un clic pegado al borde), se avisa y no pasa nada.
+        2. Se abre la ventana "Nuevo campo" con un nombre ya sugerido
+           y "Varias lineas" marcada si el cuadro mide 40 pt o mas de
+           alto. Si el usuario la cancela, no se registra ningun
+           cambio (la copia de Deshacer se guarda despues de aceptar).
+        3. `crear_campo_en_documento` crea el campo y actualiza la
+           vista y el panel.
+        """
+        if self.documento is None:
+            return
+        try:
+            rect = rect_para_campo(
+                tipo, rect_pdf, self.documento[numero_pagina].rect
+            )
+        except ValueError as error:
+            QMessageBox.warning(self, "No se pudo crear el campo", str(error))
+            return
+
+        dialogo = DialogoNuevoCampo(
+            tipo,
+            sugerir_nombre(self.documento, tipo),
+            rect.height >= 40,
+            lambda nombre: validar_nombre_nuevo(self.documento, nombre),
+            self,
+        )
+        if dialogo.exec() != QDialog.DialogCode.Accepted:
+            return
+        nombre, multilinea = dialogo.obtener_valores()
+        self.crear_campo_en_documento(
+            numero_pagina, tipo, nombre, rect, multilinea
+        )
+
+    def crear_campo_en_documento(
+        self, numero_pagina, tipo, nombre, rect, multilinea=False
+    ):
+        """Crea el campo en el documento y actualiza la vista y el panel.
+
+        Esta separado de la ventana "Nuevo campo" para poder probarlo
+        sin ventanas modales (Tarea 3 del diseno):
+
+        1. `registrar_cambio` guarda la copia para Deshacer ANTES de
+           tocar el documento.
+        2. `crear_campo` valida todo antes de escribir: si falla, se
+           revierte el cambio registrado (nunca llego a existir) y se
+           avisa con `QMessageBox.critical`.
+        3. Si sale bien: se redibuja la pagina, se recarga el panel de
+           formularios, se muestra y queda seleccionado el campo
+           nuevo.
+
+        Devuelve `True` si el campo se creo y `False` si no.
+        """
+        if self.documento is None:
+            return False
+        self.registrar_cambio(f"Crear campo: {nombre}")
+        try:
+            crear_campo(
+                self.documento, numero_pagina, tipo, nombre, rect, multilinea
+            )
+        except Exception as error:
+            self._revertir_cambio_fallido()
+            QMessageBox.critical(self, "No se pudo crear el campo", str(error))
+            return False
+        self.redibujar_pagina_individual(numero_pagina)
+        self._recargar_panel_formularios()
+        self._mostrar_panel_formularios(True)
+        self.panel_formularios.seleccionar(nombre)
+        return True
 
     # ---------------------------------------------------------------
     # PAGINAS (rotar/eliminar/insertar actuan sobre self.pagina_actual,

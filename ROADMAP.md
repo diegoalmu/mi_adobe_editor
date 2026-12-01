@@ -42,24 +42,35 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
   4. La fuente original del PDF no se conserva; se usa una de las 5 tipografías de
      la lista (Arial, Times New Roman, Calibri, Verdana, Courier New).
 
-## Fase 5 — Formularios (parte 1 completada)
+## Fase 5 — Formularios ✅ (completada, partes 1 y 2)
 - [x] Detectar campos de formulario existentes y rellenarlos (plan `DISENO_FORMULARIOS.md`,
   Tareas 1–5): panel lateral "Campos del formulario" con un control por tipo
   (texto, casilla, opción, lista y firma como texto no editable), escritura en
   el PDF con su paso de Deshacer/Rehacer, selección del campo al hacer clic
   sobre él en la página y aviso si el formulario es solo XFA
-- [ ] Pendiente (parte 2): crear campos de formulario nuevos (texto, casilla,
-  firma)
+- [x] Crear campos de formulario nuevos — texto, casilla y firma (plan
+  `DISENO_CREAR_CAMPOS.md`, Tareas 1–4): tres herramientas nuevas en el
+  desplegable "Herramienta" ("Crear campo de texto", "Crear casilla" y "Crear
+  campo de firma"); se arrastra un cuadro sobre la página (o se da un clic para
+  el tamaño estándar), se pone el nombre en la ventana "Nuevo campo" con
+  validación, el campo queda con borde gris y sin relleno, seleccionado en el
+  panel y con su paso de Deshacer/Rehacer; al guardar funciona en Chrome, Edge
+  y Acrobat
 - **Limitaciones conocidas de los formularios:**
-  1. No se pueden crear campos nuevos todavía (parte 2): solo se llenan los que
-     el PDF ya trae.
-  2. Formularios XFA (formato viejo de Adobe LiveCycle): si el PDF solo tiene
+  1. Solo se crean campos de texto, casilla y firma (no botones de opción ni
+     listas desplegables); los campos creados no se mueven, no se cambian de
+     tamaño ni se renombran: si quedó mal, se deshace con `Ctrl+Z` y se vuelve
+     a crear.
+  2. Los campos creados quedan con borde gris y sin relleno: el fondo es
+     transparente y se ve lo que hay debajo.
+  3. La firma no se firma con certificado aquí: el campo queda vacío para
+     firmarlo en otro programa (sigue pendiente en la Fase 7).
+  4. Sin formato, validación ni cálculos: no se ejecuta el JavaScript del
+     formulario, así que si en Acrobat un campo calcula un total
+     automáticamente, aquí no.
+  5. Formularios XFA (formato viejo de Adobe LiveCycle): si el PDF solo tiene
      XFA, el programa avisa que no se puede llenar con él.
-  3. No se ejecuta el JavaScript del formulario: si en Acrobat un campo calcula
-     un total automáticamente, aquí no.
-  4. Los campos de firma se listan como "Firma (no editable aquí)": no se firma
-     con certificado (eso sigue pendiente en la Fase 7).
-  5. No se aplana el formulario: al guardar, los campos siguen siendo campos y
+  6. No se aplana el formulario: al guardar, los campos siguen siendo campos y
      se pueden seguir llenando en cualquier otro visor.
 
 ## Fase 6 — OCR y conversión (parcialmente completado)

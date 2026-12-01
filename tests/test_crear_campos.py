@@ -130,6 +130,75 @@ def test_campo_creado_se_llena_y_el_valor_persiste_al_reabrir():
         reabierto.close()
 
 
+def test_campo_de_texto_guarda_sin_relleno_y_con_borde():
+    """Al guardar con `tobytes()` y reabrir, el widget del campo de
+    texto queda SIN relleno (fill_color en None) y CON borde
+    (border_color con valor): el campo va encima de lo que hay en la
+    pagina y no debe taparlo."""
+    documento = _pdf_vacio()
+    try:
+        crear_campo(
+            documento, 0, "texto", "texto_1", fitz.Rect(72, 72, 272, 94)
+        )
+        datos = documento.tobytes()
+    finally:
+        documento.close()
+
+    reabierto = fitz.open(stream=datos, filetype="pdf")
+    try:
+        widgets = [
+            widget
+            for widget in reabierto[0].widgets()
+            # Con getattr porque pyright ve estos widgets como Annot y
+            # no anota sus atributos (mismo motivo que en
+            # test_formularios.py).
+            if getattr(widget, "field_name") == "texto_1"
+        ]
+        assert len(widgets) == 1
+        widget = widgets[0]
+        assert getattr(widget, "fill_color") is None
+        assert getattr(widget, "border_color") is not None
+    finally:
+        reabierto.close()
+
+
+def test_texto_multilinea_guarda_tamano_fijo_y_el_de_una_linea_automatico():
+    """Al guardar con `tobytes()` y reabrir, el campo de texto de una
+    linea queda con text_fontsize 0 (tamano automatico) y el multilinea
+    con 10 (tamano fijo): con el automatico, visores como el de GNOME
+    ponen la letra enorme en los multilinea."""
+    documento = _pdf_vacio()
+    try:
+        crear_campo(
+            documento, 0, "texto", "texto_1", fitz.Rect(72, 72, 272, 94)
+        )
+        crear_campo(
+            documento,
+            0,
+            "texto",
+            "texto_2",
+            fitz.Rect(72, 110, 272, 170),
+            multilinea=True,
+        )
+        datos = documento.tobytes()
+    finally:
+        documento.close()
+
+    reabierto = fitz.open(stream=datos, filetype="pdf")
+    try:
+        widgets = {
+            # Con getattr porque pyright ve estos widgets como Annot y
+            # no anota sus atributos (mismo motivo que en
+            # test_campo_de_texto_guarda_sin_relleno_y_con_borde).
+            getattr(widget, "field_name"): widget
+            for widget in reabierto[0].widgets()
+        }
+        assert getattr(widgets["texto_1"], "text_fontsize") == 0
+        assert getattr(widgets["texto_2"], "text_fontsize") == 10
+    finally:
+        reabierto.close()
+
+
 @pytest.mark.parametrize(
     "nombre",
     [

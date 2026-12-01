@@ -49,14 +49,32 @@ from PySide6.QtWidgets import (
 
 
 class _TextoMultilinea(QPlainTextEdit):
-    """Area de texto multilnea que avisa cuando termina de editarse.
+    """Area de texto multilnea con altura fija que avisa al editarse.
 
     Qt no tiene `editingFinished` para QPlainTextEdit: aqui se emite
     `terminado` al perder el foco, igual que un QLineEdit con esa
     senal.
+
+    La altura es fija (unas 5 lineas) para que el cuadro no crezca
+    hasta ocupar todo el alto del panel.
     """
 
     terminado = Signal()
+
+    # Lineas que caben en el cuadro.
+    _LINEAS = 5
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        # Altura de _LINEAS lineas: el lineSpacing del font mas los
+        # margenes del documento y del marco (no un numero de pixeles
+        # suelto, asi se adapta a la fuente del sistema).
+        alto = (
+            self.fontMetrics().lineSpacing() * self._LINEAS
+            + int(self.document().documentMargin() * 2)
+            + self.frameWidth() * 2
+        )
+        self.setFixedHeight(alto)
 
     def focusOutEvent(self, evento):
         super().focusOutEvent(evento)
@@ -117,7 +135,16 @@ class PanelFormularios(QDockWidget):
         iniciales (solo el usuario puede cambiarlos); ademas, cada
         valor inicial queda guardado como el primer ultimo valor
         conocido del campo de texto.
+
+        El espacio sobrante del panel queda al final: la fila
+        siguiente a la ultima se estira (valor 1) y las de la carga
+        anterior quedan en 0, para que el estiramiento no se acumule.
         """
+        # Primero se quita el estiramiento de la carga anterior: el
+        # grid no baja su rowCount aunque se vacie, asi que sin esto
+        # cada recarga dejaria una fila mas estirada.
+        for fila in range(self._tabla.rowCount()):
+            self._tabla.setRowStretch(fila, 0)
         while self._tabla.count():
             item = self._tabla.takeAt(0)
             if item is None:
@@ -131,6 +158,9 @@ class PanelFormularios(QDockWidget):
         self._resaltado = None
         for num_fila, campo in enumerate(campos):
             self._agregar_fila(num_fila, campo)
+        # La fila siguiente a la ultima se queda con todo el espacio
+        # que sobra en el panel.
+        self._tabla.setRowStretch(len(campos), 1)
 
     def seleccionar(self, nombre):
         """Resalta la fila del campo y le da foco a su control."""

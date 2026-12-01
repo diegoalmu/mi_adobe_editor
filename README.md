@@ -21,7 +21,8 @@ un programa de escritorio (Windows y Linux) capaz de:
 - [x] Unir, dividir, reordenar (arrastrar o botones), rotar y eliminar páginas
 - [x] Rellenar los campos de formulario que ya trae el PDF (ver
   [DISENO_FORMULARIOS.md](DISENO_FORMULARIOS.md))
-- [ ] Crear campos de formulario nuevos (texto, casilla, firma)
+- [x] Crear campos de formulario nuevos (texto, casilla, firma) (ver
+  [DISENO_CREAR_CAMPOS.md](DISENO_CREAR_CAMPOS.md))
 - [x] Exportar PDF a imágenes
 - [x] Convertir PDF → Word (.docx)
 - [x] OCR (convertir PDFs escaneados en texto editable/buscable)
@@ -30,16 +31,23 @@ un programa de escritorio (Windows y Linux) capaz de:
 - [x] Comprimir y optimizar el tamaño del archivo
 - [x] Proteger con contraseña / quitar contraseña
 
-### 📍 Estado actual (octubre 2026)
+### 📍 Estado actual (diciembre 2026)
 
 Fases 1 a 4 del [ROADMAP](ROADMAP.md) completadas y funcionando (visor, anotaciones,
-gestión de páginas y edición de contenido real), más la **parte 1 de la Fase 5:
-llenar los campos de formulario que ya trae el PDF** (plan
+gestión de páginas y edición de contenido real), más la **Fase 5 completa (formularios)**:
+la **parte 1: llenar los campos de formulario que ya trae el PDF** (plan
 [DISENO_FORMULARIOS.md](DISENO_FORMULARIOS.md), Tareas 1–5): al abrir un PDF con
 campos se muestra el panel lateral **"Campos del formulario"** con un control por
 tipo de campo (cuadro de texto, casilla, botones de opción y lista desplegable),
 cada cambio se escribe en el PDF con su paso de Deshacer/Rehacer y un clic sobre
-un campo de la página lo identifica en el panel. La **edición de texto tipo Word**
+un campo de la página lo identifica en el panel; y la **parte 2: crear campos de
+formulario nuevos** (plan [DISENO_CREAR_CAMPOS.md](DISENO_CREAR_CAMPOS.md),
+Tareas 1–4): tres herramientas nuevas en el desplegable **Herramienta** ("Crear
+campo de texto", "Crear casilla" y "Crear campo de firma") con las que se arrastra
+un cuadro sobre la página de un PDF plano (o se da un clic para el tamaño
+estándar), se pone el nombre en la ventana "Nuevo campo" y el campo queda en la
+página con borde gris y sin relleno, seleccionado en el panel, con su paso de
+Deshacer/Rehacer y funcionando en cualquier visor al guardar. La **edición de texto tipo Word**
 está terminada y validada (plan [DISENO_EDITOR_TEXTO.md](DISENO_EDITOR_TEXTO.md),
 Tareas 0–6): clic sobre un párrafo → cuadro editable en línea con barra de formato
 (tipografía, tamaño, negrita/cursiva/subrayado, color), sin abrir ventanas. También
@@ -69,20 +77,25 @@ y probado como aplicación de escritorio en Linux** (ver [EMPAQUETADO.md](EMPAQU
 
 #### 📝 Limitaciones conocidas de los formularios
 
-1. **No se pueden crear campos nuevos** todavía (Fase 5, parte 2): solo se llenan
-   los campos que el PDF ya trae.
-2. **Formularios XFA** (formato viejo de Adobe LiveCycle): si el PDF solo tiene
+1. **Campos que se pueden crear:** solo texto, casilla y firma (no botones de opción
+   ni listas desplegables).
+2. **Los campos creados se ven con borde gris y sin relleno:** el fondo del campo es
+   transparente y se ve lo que hay debajo (líneas, cuadros o textos del documento).
+3. **No se mueven ni se renombran** una vez creados: si quedó mal, se deshace con
+   `Ctrl+Z` y se vuelve a crear.
+4. **Firmas:** la firma no se firma aquí: el campo de firma queda vacío para
+   firmarlo en otro programa (Fase 7), y la única firma del programa sigue siendo
+   la de imagen.
+5. **Sin formato, validación ni cálculos:** no hay "solo números", fechas ni totales
+   automáticos (eso requeriría JavaScript del PDF, que no se ejecuta).
+6. **Formularios XFA** (formato viejo de Adobe LiveCycle): si el PDF solo tiene
    campos XFA, el programa avisa que no se puede llenar con él.
-3. **No se ejecuta el JavaScript** del formulario: si en Acrobat un campo calcula
-   un total automáticamente, aquí no se calcula.
-4. **Firmas digitales**: los campos de firma se listan como "Firma (no editable
-   aquí)"; por ahora la única firma del programa es la de imagen.
-5. **No se aplana el formulario**: al guardar, los campos siguen siendo campos y
+7. **No se aplana el formulario**: al guardar, los campos siguen siendo campos y
    se pueden seguir llenando en otro visor (Edge, Chrome, Acrobat).
 
-Pendientes: crear campos de formulario nuevos (Fase 5, parte 2), notas "sticky
-note", redacción permanente, firma con certificado, exportar a Excel, generar el
-`.exe` de Windows, ícono propio y la documentación final de portafolio (Fase 9).
+Pendientes: notas "sticky note", redacción permanente, firma con certificado,
+exportar a Excel, generar el `.exe` de Windows, ícono propio y la documentación
+final de portafolio (Fase 9).
 
 ## 🛠️ Tecnología usada
 
