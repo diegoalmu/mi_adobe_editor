@@ -2097,6 +2097,90 @@ verde (los 120 anteriores + las 2 nuevas).
 - Seguir con la Tarea 3 del diseño: selección con clic, Ctrl + clic,
   Ctrl + arrastrar, Supr y doble clic.
 
+## Sesión 36 — 2026-12-02
+
+**Objetivo de la sesión:** Tarea 3 de `DISENO_SELECCIONAR_OBJETOS.md`: selección
+de objetos con clic, Ctrl + clic, Ctrl + arrastrar, Supr y doble clic en la
+herramienta "Editar contenido". Los cuadritos de redimensionar solo se dibujan
+(la interactividad es la Tarea 4).
+
+**Actividades realizadas:**
+1. **`app/main.py`:**
+   - **Línea 45:** import de `QShortcut` en el bloque `PySide6.QtGui`.
+   - **Línea 252:** constante `UMBRAL_CLIC_PIXELES = 3` (un arrastre menor
+     a 3 px cuenta como clic).
+   - **`EtiquetaPDF` (líneas 270–320):** señales nuevas
+     `seleccion_con_ctrl` y `doble_clic` (sin tocar `seleccion_lista`);
+     `mousePressEvent` guarda `ctrl_pulsado`; `mouseReleaseEvent` emite
+     una u otra señal según el Ctrl; `mouseDoubleClickEvent` oculta la
+     banda de goma, limpia `punto_inicio` (para que el release posterior
+     no emita nada) y emite `doble_clic`.
+   - **Línea 391 (`__init__`):** atributo `self.seleccion = None`
+     (dict `{"pagina": int, "objetos": [...]}` o `None`).
+   - **Líneas 795–803:** atajos `QShortcut` de Supr
+     (`borrar_seleccion`) y Esc (`quitar_seleccion`), de ventana; el
+     evento `ShortcutOverride` de Qt le da prioridad a los campos de
+     texto.
+   - **Líneas 814, 900, 602:** la selección se vacía al cambiar de
+     herramienta, al cargar otro documento y al restaurar el documento
+     (deshacer/rehacer/revertir).
+   - **Línea 966:** conexión de `seleccion_con_ctrl` y `doble_clic` en
+     `dibujar_todas_las_paginas`.
+   - **Líneas 1154–1164:** en `al_seleccionar_rectangulo`, un clic
+     (rect < 3 px) con "Editar contenido" va a `clic_en_contenido`;
+     un arrastre sigue yendo a `editar_contenido_en_punto`.
+   - **Bloque nuevo (líneas 1182–1430):** `_rect_pdf_de_pixeles`,
+     `al_seleccionar_con_ctrl` (Ctrl + clic alterna con
+     `objeto_en_punto`; Ctrl + arrastrar toma `objetos_dentro`;
+     con otra herramienta o con editor abierto se reenvía a
+     `al_seleccionar_rectangulo`), `alterar_seleccion`,
+     `_mismo_objeto`, `clic_en_contenido` (selecciona imagen/forma,
+     abre el editor en texto, vacía en vacío sin aviso),
+     `al_doble_clic` (abre `editar_imagen`/`editar_forma` o el aviso),
+     `borrar_seleccion` (avisos de `dibujos_afectados` e
+     `imagenes_encimadas` ANTES de registrar; un solo
+     `registrar_cambio("Borrar N objetos")`; página fresca con
+     `self.documento[n]` antes de cada borrado — trampa 1; `except` con
+     `_revertir_cambio_fallido()`) y `quitar_seleccion`.
+   - **Líneas 1759–1814:** `dibujar_seleccion` (contorno punteado por
+     objeto; con un único objeto `movible`, 8 asas de 8×8 px) y
+     `_dibujar_asas`; se llaman al final de `refrescar_recuadros_pagina`
+     (línea 1468) y `alternar_cajas_de_texto` (línea 1838), encima de
+     los recuadros de colores.
+   - **`editar_contenido_en_punto` (líneas 1895–1930):** docstring
+     actualizado; el aviso "No se encontró nada editable ahí" se quitó
+     de aquí (ahora es exclusivo del doble clic).
+2. **`tests/test_main_objetos.py`** (nuevo, 16 pruebas):
+   - helpers `_documento_con_imagen_y_forma`, `_ventana_con_documento`
+     (con `zoom = 1.0` para que las coordenadas de prueba sean puntos
+     del PDF), `_punto_de`, `_objetos_de`.
+   - clic sobre imagen/forma → las selecciona sin abrir el menú; clic
+     sobre parrafo → abre el editor; clic en vacío → vacía sin aviso;
+     Ctrl + clic agrega/quita; Ctrl + arrastrar toma los de adentro;
+     Supr borra todo en un solo paso ("Borrar 2 objetos") y Ctrl+Z los
+     trae; Esc vacía; doble clic en imagen → `editar_imagen`; doble clic
+     en vacío → aviso; cambiar de herramienta, deshacer y rehacer vacían;
+     con "Resaltar" el Ctrl no toca la selección; Supr con editor abierto
+     no borra; Supr en un campo del panel no toca la selección; y
+     `dibujar_seleccion` pinta el contorno (asas incluidas).
+3. **`BITACORA.md`:** esta entrada (Sesión 36).
+
+**Resultado:** **pyright** → 40 errores, exactamente los mismos de antes
+de empezar (38 en `main.py` y 2 en `test_deshacer.py`, todos ruidos
+conocidos); 0 errores nuevos. **pytest** → 138/138 en verde (los 122
+anteriores + las 16 nuevas).
+
+**Pendiente:**
+- 👁️ **Validación visual de Diego:** clic sobre una imagen (selecciona,
+  no abre menú), Ctrl + clic para sumar/quitar, Ctrl + arrastrar, Supr
+  (con el aviso si hay dibujos dentro o imágenes encimadas), Esc, y
+  doble clic para abrir las opciones. Ver también que el Supr mientras
+  se teclea en un campo del panel no borre los objetos.
+- Seguir con la Tarea 4 del diseño: arrastrar para mover y redimensionar
+  con los cuadritos (que en la Tarea 3 solo se dibujan).
+- Ojo: hasta la Tarea 5 el texto de ayuda de la barra de estado seguirá
+  diciendo "Da clic para editarlo", aunque ahora el clic seleccione.
+
 ---
 
 <!-- Copia el bloque de abajo cada vez que trabajemos una nueva sesión -->

@@ -41,7 +41,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtGui import (
     QPixmap, QImage, QAction, QIcon, QColor, QPainter, QPen,
-    QFont, QTextCharFormat, QTextCursor, QKeySequence,
+    QFont, QTextCharFormat, QTextCursor, QKeySequence, QShortcut,
 )
 from PySide6.QtCore import Qt, QRect, QSize, Signal, QTranslator, QLibraryInfo, QLocale
 
@@ -246,6 +246,11 @@ class DialogoPosicionarImagen(QDialog):
 
 ESPACIO_ENTRE_PAGINAS = 15  # pixeles de separacion visual entre una pagina y la siguiente
 
+# Arrastre de hasta 3 pixeles que aun cuenta como un simple CLIC
+# (DISENO_SELECCIONAR_OBJETOS.md, Tarea 3: clic selecciona; Tarea 4:
+# un arrastre menor a 3 pixeles cuenta como clic y no mueve nada)
+UMBRAL_CLIC_PIXELES = 3
+
 
 # =========================================================================
 # ETIQUETA_PDF: una instancia por cada pagina dibujada en pantalla.
@@ -265,17 +270,27 @@ class EtiquetaPDF(QLabel):
 
     # Envia: (numero_de_pagina, rectangulo_en_pixeles_de_esa_pagina)
     seleccion_lista = Signal(int, QRect)
+    # Igual que seleccion_lista pero con Ctrl pulsado: en la herramienta
+    # "Editar contenido" alterna/selecciona con recuadro; las demas
+    # herramientas la reciben reenviada a al_seleccionar_rectangulo.
+    seleccion_con_ctrl = Signal(int, QRect)
+    # Doble clic sobre la pagina (DISENO_SELECCIONAR_OBJETOS.md, Tarea 3)
+    doble_clic = Signal(int, QRect)
 
     def __init__(self, numero_pagina: int):
         super().__init__()
         self.numero_pagina = numero_pagina
         self.setAlignment(Qt.AlignTop | Qt.AlignLeft)
         self.punto_inicio = None
+        self.ctrl_pulsado = False  # si el arrastre/clic empezo con Ctrl
         self.rubber_band = QRubberBand(QRubberBand.Rectangle, self)
         self.pixmap_limpio = None  # se llena cada vez que se dibuja la pagina normalmente
 
     def mousePressEvent(self, evento):
         self.punto_inicio = evento.position().toPoint()
+        self.ctrl_pulsado = bool(
+            evento.modifiers() & Qt.KeyboardModifier.ControlModifier
+        )
         self.rubber_band.setGeometry(QRect(self.punto_inicio, QSize()))
         self.rubber_band.show()
 
@@ -289,10 +304,25 @@ class EtiquetaPDF(QLabel):
             rect = QRect(self.punto_inicio, evento.position().toPoint()).normalized()
             self.rubber_band.hide()
             self.punto_inicio = None
+            ctrl_pulsado = self.ctrl_pulsado
+            self.ctrl_pulsado = False
             # Ya no exigimos un tamano minimo: un simple CLIC (sin arrastrar)
             # tambien cuenta, para poder dar clic directo sobre un recuadro
             # de texto ya detectado, sin tener que arrastrar nada.
-            self.seleccion_lista.emit(self.numero_pagina, rect)
+            if ctrl_pulsado:
+                self.seleccion_con_ctrl.emit(self.numero_pagina, rect)
+            else:
+                self.seleccion_lista.emit(self.numero_pagina, rect)
+
+    def mouseDoubleClickEvent(self, evento):
+        # El doble clic llega entre la segunda pulsacion y su liberacion:
+        # se limpia el arrastre en curso para que el release posterior no
+        # emita nada mas, y se avia la ventana con el punto del clic.
+        self.rubber_band.hide()
+        self.punto_inicio = None
+        self.ctrl_pulsado = False
+        punto = evento.position().toPoint()
+        self.doble_clic.emit(self.numero_pagina, QRect(punto, QSize()))
 
 
 # =========================================================================
@@ -353,6 +383,12 @@ class EditorPDF(QMainWindow):
         self.editor_texto_inline = None  # EditorTextoInline encima del parrafo
         self.barra_formato = None        # BarraFormato debajo de la barra principal
         self.parrafo_editando = None     # {"pagina": int, "bbox": fitz.Rect} del parrafo activo
+
+        # Seleccion de objetos con la herramienta "Editar contenido"
+        # (DISENO_SELECCIONAR_OBJETOS.md, Tarea 3): None, o
+        # {"pagina": int, "objetos": [diccionarios de objetos.py]} con
+        # objetos de UNA sola pagina (al seleccionar en otra se vacia).
+        self.seleccion = None
 
         self.setWindowTitle("Mi Adobe PDF")
         self.resize(1100, 850)
@@ -561,6 +597,9 @@ class EditorPDF(QMainWindow):
         a dibujar los recuadros (lo hace dibujar_todas_las_paginas).
         """
         self.cancelar_edicion_texto()
+        # Deshacer, rehacer y revertir cambian el documento: la seleccion
+        # de objetos apunta a datos que ya no existen (Tarea 3).
+        self.seleccion = None
         if self.documento is not None:
             self.documento.close()
         self.documento = nuevo_documento
@@ -749,6 +788,20 @@ class EditorPDF(QMainWindow):
         self.combo_herramienta.currentTextChanged.connect(self.al_cambiar_herramienta)
         barra.addWidget(self.combo_herramienta)
 
+        # --- Atajos de la SELECCION (DISENO_SELECCIONAR_OBJETOS.md,
+        # Tarea 3): Supr borra lo seleccionado y Esc lo quita. Son
+        # atajos de la VENTANA: Qt avisa primero al widget con foco
+        # (evento ShortcutOverride) y los campos de texto del panel y el
+        # editor en linea aceptan ese aviso, asi que sus teclas siguen
+        # funcionando normalmente. ---
+        self.atajo_borrar_seleccion = QShortcut(QKeySequence(Qt.Key.Key_Delete), self)
+        self.atajo_borrar_seleccion.setContext(Qt.ShortcutContext.WindowShortcut)
+        self.atajo_borrar_seleccion.activated.connect(self.borrar_seleccion)
+
+        self.atajo_quitar_seleccion = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
+        self.atajo_quitar_seleccion.setContext(Qt.ShortcutContext.WindowShortcut)
+        self.atajo_quitar_seleccion.activated.connect(self.quitar_seleccion)
+
     def agregar_boton(self, barra, texto, funcion):
         accion = QAction(texto, self)
         accion.triggered.connect(funcion)
@@ -757,6 +810,8 @@ class EditorPDF(QMainWindow):
 
     def al_cambiar_herramienta(self, herramienta_nueva):
         """Se dispara cada vez que el usuario cambia la herramienta del desplegable."""
+        # Cambiar de herramienta vacia la seleccion de objetos (Tarea 3)
+        self.seleccion = None
         self.actualizar_ayuda()
         # Activamos/desactivamos los recuadros azules automaticos de texto
         # solo cuando entramos o salimos de "Editar contenido (texto e imagenes)".
@@ -841,6 +896,8 @@ class EditorPDF(QMainWindow):
         self.documento = documento
         self.ruta_actual = ruta
         self.pagina_actual = 0
+        # Abrir otro documento vacia la seleccion de objetos (Tarea 3)
+        self.seleccion = None
         # Regla 5 del diseno: si el PDF tiene contrasena (de usuario o
         # solo de permisos, que se abre sin pedirla), Deshacer y
         # Rehacer quedan deshabilitados, porque la copia en memoria se
@@ -906,6 +963,8 @@ class EditorPDF(QMainWindow):
                 etiqueta.pixmap_limpio = pixmap_qt
                 etiqueta.setFixedSize(pixmap_qt.size())
                 etiqueta.seleccion_lista.connect(self.al_seleccionar_rectangulo)
+                etiqueta.seleccion_con_ctrl.connect(self.al_seleccionar_con_ctrl)
+                etiqueta.doble_clic.connect(self.al_doble_clic)
 
                 self.layout_paginas.addWidget(etiqueta)
                 self.etiquetas_paginas.append(etiqueta)
@@ -1093,7 +1152,16 @@ class EditorPDF(QMainWindow):
                     return
                 pagina.insert_image(rect_pdf, filename=self.ruta_firma)
             elif herramienta == "Editar contenido (texto e imagenes)":
-                self.editar_contenido_en_punto(numero_pagina, pagina, rect_pdf)
+                # Tarea 3: un CLIC selecciona (imagen/forma), abre el
+                # editor (texto) o quita la seleccion (vacio); un
+                # ARRASTRE sigue abriendo lo de siempre segun el centro.
+                if (
+                    rect_pixeles.width() < UMBRAL_CLIC_PIXELES
+                    and rect_pixeles.height() < UMBRAL_CLIC_PIXELES
+                ):
+                    self.clic_en_contenido(numero_pagina, pagina, rect_pdf)
+                else:
+                    self.editar_contenido_en_punto(numero_pagina, pagina, rect_pdf)
 
             # Solo hace falta re-dibujar la pagina afectada, no todas (mas rapido)
             self.redibujar_pagina_individual(numero_pagina)
@@ -1108,6 +1176,254 @@ class EditorPDF(QMainWindow):
             if descripcion_cambio is not None:
                 self._revertir_cambio_fallido()
             QMessageBox.critical(self, "No se pudo agregar la anotacion", str(error))
+
+    # ---------------------------------------------------------------
+    # SELECCION DE OBJETOS (DISENO_SELECCIONAR_OBJETOS.md, Tarea 3):
+    # clic selecciona, Ctrl + clic alterna, Ctrl + arrastrar selecciona
+    # por recuadro, Supr borra, Esc quita y el doble clic abre el menu
+    # de la imagen o el cambio de color de la forma.
+    # ---------------------------------------------------------------
+
+    def _rect_pdf_de_pixeles(self, rect_pixeles):
+        """Rectangulo en pixeles del visor convertido a coordenadas de PDF."""
+        x0 = rect_pixeles.left() / self.zoom
+        y0 = rect_pixeles.top() / self.zoom
+        x1 = rect_pixeles.right() / self.zoom
+        y1 = rect_pixeles.bottom() / self.zoom
+        return fitz.Rect(x0, y0, x1, y1)
+
+    def al_seleccionar_con_ctrl(self, numero_pagina, rect_pixeles):
+        """Ctrl + clic o Ctrl + arrastrar sobre la pagina (senal NUEVA).
+
+        Solo tiene efecto con la herramienta "Editar contenido" y sin
+        edicion de texto en linea abierta. En cualquier otro caso se
+        reenvia a al_seleccionar_rectangulo, para que las demas
+        herramientas se comporten exactamente igual que siempre
+        (seleccion_lista no se toco).
+        """
+        if self.documento is None:
+            return
+        if (
+            self.editor_texto_inline is not None
+            or self.accion_pendiente_por_clic is not None
+            or self.combo_herramienta.currentText()
+            != "Editar contenido (texto e imagenes)"
+        ):
+            self.al_seleccionar_rectangulo(numero_pagina, rect_pixeles)
+            return
+
+        rect_pdf = self._rect_pdf_de_pixeles(rect_pixeles)
+        pagina = self.documento[numero_pagina]
+        objetos_pagina = objetos.listar_objetos(pagina)
+
+        if (
+            rect_pixeles.width() < UMBRAL_CLIC_PIXELES
+            and rect_pixeles.height() < UMBRAL_CLIC_PIXELES
+        ):
+            # Ctrl + clic: agrega UN objeto a la seleccion o lo quita
+            # si ya estaba.
+            punto = rect_pdf.tl + (rect_pdf.br - rect_pdf.tl) * 0.5
+            objeto = objetos.objeto_en_punto(objetos_pagina, punto)
+            if objeto is None:
+                return  # sin objeto debajo: la seleccion no cambia
+            self.alterar_seleccion(numero_pagina, objeto)
+            return
+
+        # Ctrl + arrastrar: la seleccion pasa a ser los objetos que
+        # quedan COMPLETAMENTE dentro del recuadro (si no queda ninguno,
+        # se queda sin seleccion).
+        nuevos = objetos.objetos_dentro(objetos_pagina, rect_pdf)
+        self.seleccion = (
+            {"pagina": numero_pagina, "objetos": nuevos} if nuevos else None
+        )
+        self.refrescar_recuadros_pagina(numero_pagina)
+
+    def alterar_seleccion(self, numero_pagina, objeto):
+        """Ctrl + clic: agrega `objeto` a la seleccion o lo quita si ya estaba.
+
+        Si la seleccion era de OTRA pagina, empieza de cero con este
+        objeto (por diseno la seleccion es de una sola pagina).
+        """
+        if self.seleccion is not None and self.seleccion["pagina"] == numero_pagina:
+            for indice, actual in enumerate(self.seleccion["objetos"]):
+                if self._mismo_objeto(actual, objeto):
+                    del self.seleccion["objetos"][indice]
+                    if not self.seleccion["objetos"]:
+                        self.seleccion = None
+                    break
+            else:
+                self.seleccion["objetos"].append(objeto)
+        else:
+            self.seleccion = {"pagina": numero_pagina, "objetos": [objeto]}
+        self.refrescar_recuadros_pagina(numero_pagina)
+
+    @staticmethod
+    def _mismo_objeto(objeto_a, objeto_b):
+        """Si dos diccionarios apuntan al mismo elemento del PDF."""
+        if objeto_a["tipo"] != objeto_b["tipo"]:
+            return False
+        if (
+            objeto_a["tipo"] == "imagen"
+            and objeto_a.get("xref") != objeto_b.get("xref")
+        ):
+            return False
+        return fitz.Rect(objeto_a["bbox"]) == fitz.Rect(objeto_b["bbox"])
+
+    def clic_en_contenido(self, numero_pagina, pagina, rect_pdf):
+        """Un CLIC (sin arrastrar) con la herramienta "Editar contenido".
+
+        Sobre una imagen o una forma SELECCIONA el objeto (el menu de
+        opciones ahora es doble clic). Sobre un parrafo abre el editor
+        en linea, igual que siempre. En un lugar vacio se quita la
+        seleccion y no se muestra ningun aviso: el aviso "No se
+        encontro nada editable ahi" ahora es solo con doble clic.
+        """
+        punto = rect_pdf.tl + (rect_pdf.br - rect_pdf.tl) * 0.5
+        objeto = objetos.objeto_en_punto(objetos.listar_objetos(pagina), punto)
+        if objeto is not None:
+            self.seleccion = {"pagina": numero_pagina, "objetos": [objeto]}
+            return
+        parrafo = self.encontrar_parrafo_en_punto(pagina, punto)
+        if parrafo is not None:
+            self.editar_parrafo_encontrado(numero_pagina, pagina, parrafo)
+            return
+        self.seleccion = None
+
+    def al_doble_clic(self, numero_pagina, rect_pixeles):
+        """Doble clic sobre la pagina con la herramienta "Editar contenido".
+
+        Abre lo que hoy abria el clic sencillo: en una IMAGEN el menu
+        Reemplazar/Eliminar y en una FORMA el cambio de color. En un
+        lugar vacio (sin objeto ni parrafo) muestra el aviso "No se
+        encontro nada editable ahi", que ahora solo se ve aqui. Con el
+        editor de texto en linea abierto no hace nada (el clic sencillo
+        ya abrio ese editor).
+        """
+        if self.documento is None:
+            return
+        if (
+            self.combo_herramienta.currentText()
+            != "Editar contenido (texto e imagenes)"
+        ):
+            return
+        if self.editor_texto_inline is not None:
+            return
+
+        rect_pdf = self._rect_pdf_de_pixeles(rect_pixeles)
+        punto = rect_pdf.tl + (rect_pdf.br - rect_pdf.tl) * 0.5
+        pagina = self.documento[numero_pagina]
+        objeto = objetos.objeto_en_punto(objetos.listar_objetos(pagina), punto)
+        if objeto is not None:
+            # La seleccion se quita ANTES de abrir las opciones: si el
+            # usuario reemplaza o borra, el diccionario guardado quedaria
+            # apuntando a datos viejos.
+            self.seleccion = None
+            if objeto["tipo"] == "imagen":
+                self.editar_imagen(pagina, objeto)
+            else:
+                self.editar_forma(pagina, objeto)
+            # El documento pudo cambiar (o no): se repinta la pagina y
+            # los recuadros igual que hace el clic sencillo.
+            self.redibujar_pagina_individual(numero_pagina)
+            self.refrescar_recuadros_pagina(numero_pagina)
+            return
+        if self.encontrar_parrafo_en_punto(pagina, punto) is not None:
+            return  # el clic sencillo ya abre el editor de ese parrafo
+        QMessageBox.information(
+            self, "No se encontro nada editable ahi",
+            "Ahi no hay texto, imagen, ni forma de color detectados (fijate "
+            "en los recuadros: AZUL=texto, VERDE=imagen, NARANJA=forma de "
+            "color; da clic DENTRO de alguno).\n\n"
+            "(Si el PDF es una imagen escaneada, primero usa Archivo -> "
+            "Hacer PDF buscable (OCR), y guarda ese resultado antes de editarlo)."
+        )
+
+    def borrar_seleccion(self):
+        """Supr: borra todos los objetos seleccionados (Tarea 3).
+
+        Toda la seleccion se borra en UN SOLO paso de Deshacer. Antes
+        de registrar nada se avisa si borrar una forma se llevaria los
+        dibujos que estan completamente dentro de ella, o si una imagen
+        tiene otra encimada; si el usuario dice que no en CUALQUIERA de
+        los avisos, no se borra nada.
+        """
+        if (
+            self.documento is None
+            or self.seleccion is None
+            or self.editor_texto_inline is not None
+        ):
+            return
+        numero_pagina = self.seleccion["pagina"]
+        objetos_seleccion = list(self.seleccion["objetos"])
+        if not objetos_seleccion:
+            return
+
+        # --- Avisos ANTES de registrar nada (reglas del diseno) ---
+        pagina = self.documento[numero_pagina]
+        for objeto in objetos_seleccion:
+            if objeto["tipo"] == "forma":
+                afectados = objetos.dibujos_afectados(pagina, objeto)
+                if afectados > 0:
+                    respuesta = QMessageBox.question(
+                        self,
+                        "Tambien se borraran otros dibujos",
+                        f"Se borraran {afectados} dibujos que estan dentro "
+                        "de esta forma. ¿Continuar?",
+                    )
+                    if respuesta != QMessageBox.StandardButton.Yes:
+                        return
+            else:
+                encimadas = objetos.imagenes_encimadas(pagina, objeto)
+                if encimadas > 0:
+                    respuesta = QMessageBox.question(
+                        self,
+                        "Otra imagen se encima con esta",
+                        "Otra imagen se encima con esta y perdara la parte "
+                        "encimada. ¿Continuar?",
+                    )
+                    if respuesta != QMessageBox.StandardButton.Yes:
+                        return
+
+        # Un solo paso de Deshacer para toda la seleccion.
+        if len(objetos_seleccion) == 1:
+            descripcion = f"Borrar {objetos_seleccion[0]['tipo']}"
+        else:
+            descripcion = f"Borrar {len(objetos_seleccion)} objetos"
+        self.registrar_cambio(descripcion)
+        try:
+            for objeto in objetos_seleccion:
+                # Trampa 1: despues de borrar hay que volver a pedir la
+                # pagina, porque el objeto guardado en memoria quedo viejo.
+                pagina = self.documento[numero_pagina]
+                objetos.borrar_objeto(pagina, objeto)
+        except Exception as error:
+            # fallo DESPUES de tocar el PDF: se revierte el documento
+            # completo y el cambio fallido no queda ni para deshacer
+            self._revertir_cambio_fallido()
+            QMessageBox.critical(self, "No se pudo borrar", str(error))
+            return
+
+        self.seleccion = None
+        self.redibujar_pagina_individual(numero_pagina)
+        self.refrescar_recuadros_pagina(numero_pagina)
+        self.statusBar().showMessage(
+            f"Se borraron {len(objetos_seleccion)} objetos", 5000
+        )
+
+    def quitar_seleccion(self):
+        """Esc: quita la seleccion de objetos (Tarea 3).
+
+        Si hay un editor de texto en linea abierto, lo cierra en su
+        lugar (mismo efecto que el Esc del propio editor).
+        """
+        if self.editor_texto_inline is not None:
+            self.cancelar_edicion_texto()
+            return
+        if self.seleccion is None:
+            return
+        numero_pagina = self.seleccion["pagina"]
+        self.seleccion = None
+        self.refrescar_recuadros_pagina(numero_pagina)
 
     def redibujar_pagina_individual(self, numero_pagina):
         if self.documento is None:
@@ -1146,9 +1462,11 @@ class EditorPDF(QMainWindow):
         parrafos = self.obtener_todos_los_parrafos(pagina)
         imagenes = self.obtener_todas_las_imagenes(pagina)
         formas = self.obtener_formas_de_color(pagina)
-        etiqueta.setPixmap(
-            self.dibujar_cajas_de_texto(etiqueta.pixmap_limpio, parrafos, imagenes, formas)
+        pixmap = self.dibujar_cajas_de_texto(
+            etiqueta.pixmap_limpio, parrafos, imagenes, formas
         )
+        # La seleccion se dibuja encima de los recuadros (Tarea 3)
+        etiqueta.setPixmap(self.dibujar_seleccion(pixmap, numero_pagina))
 
     # ---------------------------------------------------------------
     # CREAR CAMPOS DE FORMULARIO NUEVOS (DISENO_CREAR_CAMPOS.md,
@@ -1438,6 +1756,63 @@ class EditorPDF(QMainWindow):
         pintor.end()
         return resultado
 
+    def dibujar_seleccion(self, pixmap_base, numero_pagina):
+        """COPIA del pixmap con la seleccion de ESA pagina dibujada encima.
+
+        Contorno punteado alrededor de cada objeto seleccionado, por
+        ENCIMA de los recuadros de colores. Si hay UN solo objeto y se
+        puede mover, ademas se dibujan sus 8 cuadritos (4 esquinas y 4
+        lados) de 8x8 pixeles. Si no hay seleccion o la seleccion es de
+        otra pagina, devuelve el pixmap tal cual.
+        """
+        if self.seleccion is None or self.seleccion["pagina"] != numero_pagina:
+            return pixmap_base
+        objetos_seleccion = self.seleccion["objetos"]
+        if not objetos_seleccion:
+            return pixmap_base
+
+        resultado = QPixmap(pixmap_base)
+        pintor = QPainter(resultado)
+        lapiz = QPen(QColor(0, 0, 0))
+        lapiz.setStyle(Qt.PenStyle.DashLine)
+        lapiz.setWidth(2)
+        pintor.setPen(lapiz)
+        for objeto in objetos_seleccion:
+            bbox = objeto["bbox"]
+            rect_pixeles = QRect(
+                int(bbox.x0 * self.zoom), int(bbox.y0 * self.zoom),
+                int(bbox.width * self.zoom), int(bbox.height * self.zoom),
+            )
+            pintor.drawRect(rect_pixeles)
+
+        # Los cuadritos van SOLO con un unico objeto movible (jalarlos
+        # con el raton es la Tarea 4; aqui solo se dibujan).
+        if len(objetos_seleccion) == 1 and objetos_seleccion[0].get("movible"):
+            bbox = objetos_seleccion[0]["bbox"]
+            self._dibujar_asas(
+                pintor,
+                QRect(
+                    int(bbox.x0 * self.zoom), int(bbox.y0 * self.zoom),
+                    int(bbox.width * self.zoom), int(bbox.height * self.zoom),
+                ),
+            )
+
+        pintor.end()
+        return resultado
+
+    @staticmethod
+    def _dibujar_asas(pintor, rect):
+        """Los 8 cuadritos de 8x8 pixeles centrados en esquinas y lados."""
+        pintor.setPen(QPen(QColor(0, 0, 0)))
+        pintor.setBrush(QColor(255, 255, 255))
+        xs = (rect.left(), rect.left() + rect.width() // 2, rect.left() + rect.width())
+        ys = (rect.top(), rect.top() + rect.height() // 2, rect.top() + rect.height())
+        for x in xs:
+            for y in ys:
+                if x == xs[1] and y == ys[1]:
+                    continue  # el centro del rectangulo no es un asa
+                pintor.drawRect(QRect(x - 4, y - 4, 8, 8))
+
     def alternar_cajas_de_texto(self, activar):
         """
         Se llama cuando el usuario elige (o deja de elegir) la herramienta
@@ -1457,7 +1832,11 @@ class EditorPDF(QMainWindow):
                 parrafos = self.obtener_todos_los_parrafos(pagina)
                 imagenes = self.obtener_todas_las_imagenes(pagina)
                 formas = self.obtener_formas_de_color(pagina)
-                etiqueta.setPixmap(self.dibujar_cajas_de_texto(etiqueta.pixmap_limpio, parrafos, imagenes, formas))
+                pixmap = self.dibujar_cajas_de_texto(
+                    etiqueta.pixmap_limpio, parrafos, imagenes, formas
+                )
+                # La seleccion (si es de ESTA pagina) se dibuja encima
+                etiqueta.setPixmap(self.dibujar_seleccion(pixmap, numero))
             else:
                 etiqueta.setPixmap(etiqueta.pixmap_limpio)
 
@@ -1515,10 +1894,16 @@ class EditorPDF(QMainWindow):
 
     def editar_contenido_en_punto(self, numero_pagina, pagina, rect_pdf):
         """
-        Punto de entrada unico para la herramienta "Editar contenido": decide
-        si el clic cayo sobre una IMAGEN, un PARRAFO DE TEXTO, o una FORMA/
-        BANNER DE COLOR, y manda a la funcion correspondiente. Asi el usuario
-        no tiene que elegir un modo distinto para cada cosa, como en Acrobat.
+        ARRASTRE (no un clic) con la herramienta "Editar contenido":
+        decide si el centro del recuadro cayo sobre una IMAGEN, un
+        PARRAFO DE TEXTO, o una FORMA/BANNER DE COLOR, y manda a la
+        funcion correspondiente. Asi el usuario no tiene que elegir un
+        modo distinto para cada cosa, como en Acrobat.
+
+        Los CLICS ya no pasan por aqui: van a `clic_en_contenido`
+        (Tarea 3), que selecciona en vez de abrir el menu. Por lo mismo,
+        si el arrastre no cae sobre nada aqui ya NO se avisa: el aviso
+        "No se encontro nada editable ahi" es solo con doble clic.
         """
         punto = rect_pdf.tl + (rect_pdf.br - rect_pdf.tl) * 0.5
 
@@ -1537,14 +1922,8 @@ class EditorPDF(QMainWindow):
                 self.editar_forma(pagina, forma)
                 return
 
-        QMessageBox.information(
-            self, "No se encontro nada editable ahi",
-            "Ahi no hay texto, imagen, ni forma de color detectados (fijate "
-            "en los recuadros: AZUL=texto, VERDE=imagen, NARANJA=forma de "
-            "color; da clic DENTRO de alguno).\n\n"
-            "(Si el PDF es una imagen escaneada, primero usa Archivo -> "
-            "Hacer PDF buscable (OCR), y guarda ese resultado antes de editarlo)."
-        )
+        # Nada editable en el centro del arrastre: sin aviso (el aviso
+        # "No se encontro nada editable" ahora es solo con doble clic).
 
     def editar_forma(self, pagina, forma):
         """

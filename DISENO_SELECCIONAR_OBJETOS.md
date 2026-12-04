@@ -257,6 +257,24 @@ aquí y se prueba sin ventanas. Cada objeto es un diccionario:
   cambia el documento.
 - 👁️ **Validación visual** con una ficha técnica real.
 
+- **Agregado tras la validación visual de la Tarea 3 (2026-12-03):**
+  - **Figuras chicas con Ctrl + arrastrar.** En la ficha CTNW-500W,
+    "PLUS", "MR" e "Ilumina ahorrando" no tienen recuadro: son figuras
+    (no texto) más chicas que el mínimo de 15 pt, que se ignora a
+    propósito para no llenar la página de recuadros. Pero entonces no
+    hay forma de borrarlas. Regla nueva: **Ctrl + arrastrar** también
+    toma las formas de relleno (`type == "f"`) de **cualquier tamaño**
+    que queden completamente dentro del recuadro. No se dibujan con
+    recuadro naranja; solo aparecen con su contorno punteado mientras
+    están seleccionadas, y se pueden borrar con Supr como las demás. El
+    clic sencillo sigue sin tomarlas (solo las de 15 pt o más). En
+    `objetos.py` se agrega a `listar_formas` el parámetro
+    `tamano_minimo=15` (con `0` no filtra por tamaño); sin pasarlo
+    devuelve **exactamente** lo mismo que hoy, y se prueba en
+    `tests/test_objetos.py`.
+  - **Errata:** en el aviso de imágenes encimadas de `borrar_seleccion`
+    dice "perdara"; debe decir "perdera".
+
 ### Tarea 5 — Documentación
 
 - `README.md`, `ROADMAP.md` y `BITACORA.md`; marcar este diseño como
