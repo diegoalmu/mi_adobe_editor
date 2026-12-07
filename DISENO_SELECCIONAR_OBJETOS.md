@@ -275,6 +275,125 @@ aquí y se prueba sin ventanas. Cada objeto es un diccionario:
   - **Errata:** en el aviso de imágenes encimadas de `borrar_seleccion`
     dice "perdara"; debe decir "perdera".
 
+### Tarea 4b — Ajustes tras revisar la Tarea 4 (2026-12-03)
+
+La Tarea 4 funciona con un solo objeto, pero la revisión encontró dos
+problemas al mover formas, comprobados en PyMuPDF 1.28.2:
+
+1. **Mover varios objetos uno por uno pierde formas.** Si una forma
+   chica está dentro de un banner y se mueven juntas, y la chica se
+   mueve primero, al borrar después el banner la redacción se lleva a
+   la chica que ya estaba en su lugar nuevo (comprobado: queda solo el
+   banner).
+2. **La forma movida queda encima de todo.** `draw_rect` dibuja al
+   final del contenido de la página, así que un banner movido tapa el
+   texto que tenía encima (el texto blanco de "CTNW-500W").
+
+⚠️ **Trampa 3 — varias redacciones juntas:** si se ponen varias
+`add_redact_annot` y se aplican con UN solo `apply_redactions`, la
+forma grande (el banner) **no** se borra. **Regla:** una redacción y su
+`apply_redactions` por objeto, pidiendo la página de nuevo cada vez.
+
+**Solución comprobada (los tres casos funcionan: mover solo la chica,
+mover solo el banner con su texto visible, y mover los dos en el orden
+que antes fallaba):**
+
+- Función nueva en `app/objetos.py`:
+  `mover_objetos(documento, numero_pagina, planes)`, donde `planes` es
+  una lista de `(objeto, rect_nuevo)`. Valida que todos sean `movible`
+  **antes** de tocar nada (si no, `ValueError`). Luego:
+  1. **Fase 1 — borrar todos:** por cada objeto, página nueva
+     (`documento[numero_pagina]`), su redacción y su
+     `apply_redactions` (trampa 3), con los modos de `borrar_objeto`.
+  2. **Fase 2 — colocar todos:** primero las formas **en su orden de
+     pintado original** (el orden en que salen en `listar_formas`, de
+     atrás hacia adelante) y después las imágenes. Cada forma se dibuja
+     **por debajo del contenido** (`draw_rect(..., overlay=False)`),
+     salvo que su rectángulo nuevo quede **completamente dentro** de
+     otra forma que siga en la página (se revisa con `listar_formas`
+     de la página nueva, sin contar un rectángulo idéntico): entonces se
+     dibuja **encima** (`overlay=True`). Las imágenes se colocan como
+     hoy (`insert_image(..., xref=..., keep_proportion=False)`).
+  - `mover_objeto` (un solo objeto) pasa a llamar a `mover_objetos` con
+    un plan de un elemento, para que haya una sola forma de mover.
+- `terminar_arrastre` en `app/main.py` usa `mover_objetos` en lugar de
+  mover objeto por objeto (mismo `registrar_cambio` y mismo `except`).
+- **Avisos sin duplicar:** `borrar_seleccion` usa
+  `_confirmar_antes_de_modificar` en lugar de su copia de los avisos (y
+  ahí se corrige "perdara" → "perdera").
+- **Figuras chicas con Ctrl + arrastrar:** lo descrito arriba en
+  "Agregado tras la validación visual de la Tarea 3"
+  (`listar_formas(pagina, tamano_minimo=15)`).
+- **Pruebas** (en `tests/test_objetos.py` y `tests/test_main_mover.py`):
+  banner con forma chica adentro y texto blanco encima: mover las dos
+  en ambos órdenes deja las dos; mover solo la chica la deja visible
+  (pixel naranja); mover solo el banner deja el texto visible (pixeles
+  blancos en el área del texto); `mover_objetos` con un objeto no
+  movible lanza `ValueError` sin cambiar la página;
+  `listar_formas(pagina)` sin parámetro devuelve lo mismo que antes y
+  con `tamano_minimo=0` incluye una forma de 8 × 8 pt; Ctrl + arrastrar
+  toma una forma chica; el aviso de imágenes dice "perdera".
+- 👁️ **Validación visual** con la ficha CTNW-500W.
+
+### Tarea 4c — Ajustes tras la validación visual con la ficha real (2026-12-07)
+
+La validación de Diego con la ficha CTNW-500W (1 imagen con
+transparencia, banner de un solo rectángulo, logo y lema en figuras)
+mostró recuadros verdes fantasma al mover la imagen varias veces,
+"cuadros blancos" sobre el banner movido y el aviso "Otra imagen se
+encima" con una sola imagen en la página. Se reprodujo corriendo
+`EditorPDF` completo con esa ficha.
+
+⚠️ **Trampa 4 — el rectángulo pedido no es el real:** después de
+`insert_image(rect, ...)` la imagen queda en un rectángulo que difiere
+del pedido en fracciones mínimas (medido: 0.00007 pt). La selección
+guarda el rectángulo PEDIDO, así que en el siguiente movimiento la
+redacción no cubre por completo la imagen real: `PDF_REDACT_IMAGE_PIXELS`
+no la quita, la vuelve a guardar con los pixeles tapados en BLANCO
+(un `xref` nuevo) y queda un fantasma blanco y opaco que tapa lo que
+tiene detrás (por eso el banner se veía con cuadros blancos). Además
+`imagenes_encimadas` no reconoce a la propia imagen (compara con `==`) y
+la cuenta como "otra".
+
+**Solución comprobada** (con la ficha real: 3 movimientos seguidos de la
+imagen dejan 1 sola imagen; 3 movimientos del banner lo dejan azul y
+visible; Ctrl + arrastrar sobre "Ilumina ahorrando" toma 13 figuras y
+Supr las borra):
+
+- En `app/objetos.py`:
+  - `casi_igual(a, b, tolerancia=1.0)`: dos rectángulos son "el mismo"
+    si cada coordenada difiere a lo más `tolerancia` puntos.
+  - `bbox_real(pagina, objeto)`: busca en la página (pedida de nuevo)
+    la colocación real del objeto: para imagen, la de su mismo `xref`
+    que sea `casi_igual` a `objeto["bbox"]`; para forma, la de
+    `listar_formas(pagina, tamano_minimo=0)` que sea `casi_igual`. Si no
+    encuentra, devuelve `objeto["bbox"]`.
+  - `borrar_objeto` redacta con `bbox_real(...)` **más medio punto de
+    margen** por cada lado (`+ (-0.5, -0.5, 0.5, 0.5)`), para imágenes y
+    formas.
+  - `imagenes_encimadas` reconoce a la propia imagen con `casi_igual`
+    (mismo `xref`) en lugar de `==`.
+- En `app/main.py`, `terminar_arrastre`: después de mover, cada objeto
+  de la selección toma su `bbox` con `objetos.bbox_real(...)` de la
+  página pedida de nuevo (no el rectángulo pedido), para que el contorno
+  punteado y el siguiente movimiento usen la posición real.
+- **Pruebas** (`tests/test_objetos.py`), sin usar la ficha de Tecnoled
+  (no se sube al repo): una imagen PNG con transparencia cuyo diccionario
+  se pasa con el `bbox` encogido 0.0001 pt por cada lado (simula la
+  trampa 4). Con ese diccionario: `imagenes_encimadas` da 0, y
+  `mover_objeto` deja **una sola** imagen en la página (con el código
+  anterior quedaban 2 y daba 1). Lo mismo para una forma: mover con el
+  `bbox` encogido deja una sola forma de ese color. Y mover una imagen 3
+  veces seguidas, usando cada vez el diccionario que queda en la
+  selección, deja 1 imagen.
+- 👁️ **Validación visual** con la ficha CTNW-500W: mover el reflector
+  3 o 4 veces (sin fantasmas ni aviso), mover el banner (azul, sin
+  cuadros blancos), Ctrl + arrastrar sobre "Ilumina ahorrando" y Supr.
+
+**Limitación que se queda (ya estaba en el diseño):** al mover el
+banner, el texto "CTNW-500W" no se mueve con él porque es texto, no
+figura.
+
 ### Tarea 5 — Documentación
 
 - `README.md`, `ROADMAP.md` y `BITACORA.md`; marcar este diseño como

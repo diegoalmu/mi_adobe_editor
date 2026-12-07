@@ -22,23 +22,37 @@ Funciones:
 
 - `listar_imagenes(pagina)`: las imagenes de la pagina, sin las que no
   se pueden identificar (`xref == 0`) y sin los fantasmas de 1x1.
-- `listar_formas(pagina)`: las formas de color grandes (los mismos
-  criterios que `obtener_formas_de_color` de `main.py`).
+- `listar_formas(pagina, tamano_minimo=15)`: las formas de color (los
+  mismos criterios que `obtener_formas_de_color` de `main.py`). Con
+  `tamano_minimo=0` no filtra por tamano: ahi entran las figuras
+  chicas del Ctrl + arrastrar (Tarea 4b).
 - `listar_objetos(pagina)`: imagenes primero y despues formas.
 - `objeto_en_punto(objetos, punto)`: el ultimo de la lista cuyo
   `bbox` contiene el punto (el de mas arriba en el dibujo), o `None`.
 - `objetos_dentro(objetos, rect)`: los que quedan completamente dentro
   de `rect` (para Ctrl + arrastrar).
+- `casi_igual(a, b, tolerancia=1.0)`: dos rectangulos son "el mismo"
+  si cada coordenada difiere a lo mas `tolerancia` puntos.
 - `dibujos_afectados(pagina, forma)`: cuantos OTROS dibujos de la
   pagina quedan completamente dentro del recuadro de la forma.
 - `imagenes_encimadas(pagina, imagen)`: cuantas OTRAS imagenes se
-  enciman con la imagen dada.
-- `borrar_objeto(pagina, objeto)` y `mover_objeto(pagina, objeto,
-  rect_nuevo)`: con las tecnicas comprobadas de PyMuPDF 1.28.2.
+  enciman con la imagen dada (la propia se reconoce con `casi_igual`).
+- `bbox_real(pagina, objeto)`: la colocacion REAL del objeto en la
+  pagina (Tarea 4c): para imagen, la de su mismo `xref` que sea
+  `casi_igual` a su bbox; para forma, la de `listar_formas(pagina,
+  tamano_minimo=0)` que sea `casi_igual`. Si no la encuentra, el bbox
+  del objeto tal cual.
+- `borrar_objeto(pagina, objeto)`, `mover_objeto(pagina, objeto,
+  rect_nuevo)` y `mover_objetos(documento, numero_pagina, planes)`: con
+  las tecnicas comprobadas de PyMuPDF 1.28.2. `borrar_objeto` redacta
+  con `bbox_real` mas medio punto de margen por cada lado (trampa 4).
+  `mover_objetos` mueve VARIOS objetos juntos en dos fases (borrar
+  todos y despues colocar todos); `mover_objeto` es el caso de un solo
+  objeto.
 - `rect_por_asa(rect, asa, dx, dy)`: el rectangulo que resulta de
   jalar un asa del contorno.
 
-DOS TRAMPAS COMPROBADAS DE PyMuPDF 1.28.2 (estan escritas en el
+CUATRO TRAMPAS COMPROBADAS DE PyMuPDF 1.28.2 (estan escritas en el
 diseno y este modulo las respeta):
 
 1. **Cache de `get_image_info`.** El resultado se guarda dentro del
@@ -50,8 +64,22 @@ diseno y este modulo las respeta):
    diccionario que devolvio `get_image_info`: despues de redactar,
    `info["xref"]` vale 0 y `insert_image(xref=0)` falla. Regla: copiar
    `xref` y `bbox` a variables propias (el bbox como un `fitz.Rect`
-   nuevo) ANTES de redactar. Asi lo hacen `borrar_objeto` y
-   `mover_objeto`.
+   nuevo) ANTES de redactar. Asi lo hacen `borrar_objeto`,
+   `mover_objeto` y `mover_objetos`.
+3. **Varias redacciones juntas (Tarea 4b).** Si se ponen varias
+   `add_redact_annot` y se aplican con UN solo `apply_redactions`, la
+   forma grande (el banner) NO se borra. Regla: una redaccion y SU
+   `apply_redactions` POR objeto, pidiendo la pagina de nuevo cada vez
+   (asi trabaja la fase 1 de `mover_objetos`).
+4. **El rectangulo pedido no es el real (Tarea 4c).** Despues de
+   `insert_image(rect, ...)` la imagen queda en un rectangulo que
+   difiere del pedido en fracciones minimas (medido: 0.00007 pt). Si se
+   redacta el rectangulo PEDIDO, `PDF_REDACT_IMAGE_PIXELS` no la
+   quita: la re-guarda con los pixeles tapados en blanco (un xref
+   nuevo) y deja un fantasma opaco. Regla: `borrar_objeto` redacta
+   `bbox_real(pagina, objeto)` mas medio punto de margen por cada lado,
+   y quien guarda el bbox de la seleccion guarda el REAL (asi lo hace
+   `terminar_arrastre` de main.py).
 
 Nota de esta version: el texto que esta encima de una forma NO se mueve
 con ella; es una limitacion aceptada del diseno.
@@ -147,7 +175,7 @@ def listar_imagenes(pagina):
     return imagenes
 
 
-def listar_formas(pagina):
+def listar_formas(pagina, tamano_minimo=15):
     """Lista las formas de color de la pagina como diccionarios.
 
     Cada diccionario es `{"tipo": "forma", "bbox": fitz.Rect,
@@ -155,7 +183,13 @@ def listar_formas(pagina):
 
     Mismos criterios que `obtener_formas_de_color` de `main.py`:
     relleno solido (`type == "f"` y `fill` distinto de `None`) y al
-    menos 15 pt de ancho y de alto.
+    menos `tamano_minimo` puntos de ancho y de alto.
+
+    `tamano_minimo` vale 15 por defecto (el mismo valor que
+    `ANCHO_MINIMO_FORMA` y `ALTO_MINIMO_FORMA`), asi que SIN pasarlo
+    lista exactamente lo mismo que siempre. Con `tamano_minimo=0` no
+    filtra por tamano y entra cualquier relleno: ahi estan las figuras
+    chicas que el Ctrl + arrastrar tiene que poder tomar (Tarea 4b).
 
     `movible` es `True` solo si la forma es SIMPLE: un unico item
     `"re"` (un rectangulo). Las formas de varios items (las letras de
@@ -166,10 +200,7 @@ def listar_formas(pagina):
         if dibujo.get("type") != "f" or dibujo.get("fill") is None:
             continue  # lineas, bordes y trazados sin relleno
         rect = fitz.Rect(dibujo["rect"])
-        if (
-            rect.width < ANCHO_MINIMO_FORMA
-            or rect.height < ALTO_MINIMO_FORMA
-        ):
+        if rect.width < tamano_minimo or rect.height < tamano_minimo:
             continue  # un relleno chiquito es una linea suelta
         items = dibujo["items"]
         movible = len(items) == 1 and items[0][0] == "re"
@@ -223,6 +254,28 @@ def objetos_dentro(objetos, rect):
     ]
 
 
+def casi_igual(a, b, tolerancia=1.0):
+    """`True` si los dos rectangulos son "el mismo" (Tarea 4c).
+
+    Cada coordenada (x0, y0, x1, y1) puede diferir hasta `tolerancia`
+    puntos. Sirve para reconocer la colocacion REAL de un objeto cuyo
+    diccionario guarda el rectangulo PEDIDO: `insert_image` deja la
+    imagen en un rectangulo que difiere del pedido en fracciones
+    minimas (TRAMPA 4).
+    """
+    rect_a = fitz.Rect(a)
+    rect_b = fitz.Rect(b)
+    # Coordenadas en tuplas: pyright no ve `Rect` como iterable (aunque
+    # en ejecucion lo es), asi que un zip sobre el rectangulo daria
+    # error.
+    coordenadas_a = (rect_a.x0, rect_a.y0, rect_a.x1, rect_a.y1)
+    coordenadas_b = (rect_b.x0, rect_b.y0, rect_b.x1, rect_b.y1)
+    return all(
+        abs(coordenada_a - coordenada_b) <= tolerancia
+        for coordenada_a, coordenada_b in zip(coordenadas_a, coordenadas_b)
+    )
+
+
 def dibujos_afectados(pagina, forma):
     """Cuantos OTROS dibujos de la pagina quedan dentro de `forma`.
 
@@ -254,9 +307,11 @@ def imagenes_encimadas(pagina, imagen):
 
     Dos imagenes se enciman si sus `bbox` se cruzan y tienen area en
     comun (no basta con que se toquen en un borde). La imagen dada no
-    se cuenta.
+    se cuenta: se reconoce por su `xref` con `casi_igual` (Tarea 4c),
+    porque su bbox puede ser el rectangulo PEDIDO, que difiere un pelin
+    del real (TRAMPA 4) y con `==` no coincidia.
 
-    Se usa para el aviso "Otra imagen se encima con esta y perdara la
+    Se usa para el aviso "Otra imagen se encima con esta y perdera la
     parte encimada. ¿Continuar?".
     """
     bbox = fitz.Rect(imagen["bbox"])
@@ -266,13 +321,44 @@ def imagenes_encimadas(pagina, imagen):
         if (
             not propia_contada
             and otra["xref"] == imagen["xref"]
-            and fitz.Rect(otra["bbox"]) == bbox
+            and casi_igual(otra["bbox"], bbox)
         ):
             propia_contada = True
             continue
         if _se_enciman(bbox, otra["bbox"]):
             total += 1
     return total
+
+
+def bbox_real(pagina, objeto):
+    """El rectangulo REAL donde esta el objeto en `pagina` (Tarea 4c).
+
+    TRAMPA 4: despues de `insert_image(rect, ...)` la imagen queda en un
+    rectangulo que difiere del pedido en fracciones minimas (medido:
+    0.00007 pt), y una forma redibujada puede correrse igual. El
+    diccionario del objeto guarda el rectangulo PEDIDO, asi que para
+    borrar o para volver a mover hay que buscar en la pagina (pedida de
+    nuevo) la colocacion real:
+
+    - imagen: la de su mismo `xref` que sea `casi_igual` a su `bbox`;
+    - forma: la de `listar_formas(pagina, tamano_minimo=0)` que sea
+      `casi_igual` (con 0 tambien entran las figuras chicas).
+
+    Si no la encuentra, devuelve el `bbox` del objeto tal cual.
+    """
+    bbox = fitz.Rect(objeto["bbox"])
+    if objeto["tipo"] == "imagen":
+        for otra in listar_imagenes(pagina):
+            if (
+                otra["xref"] == objeto["xref"]
+                and casi_igual(otra["bbox"], bbox)
+            ):
+                return fitz.Rect(otra["bbox"])
+        return bbox
+    for forma in listar_formas(pagina, tamano_minimo=0):
+        if casi_igual(forma["bbox"], bbox):
+            return fitz.Rect(forma["bbox"])
+    return bbox
 
 
 # ---------------------------------------------------------------------
@@ -292,10 +378,18 @@ def borrar_objeto(pagina, objeto):
       sin tocar texto ni imagenes. Se va la forma y tambien cualquier
       OTRO dibujo que quede completamente dentro de su recuadro (avisar
       antes con `dibujos_afectados`).
+
+    La redaccion se pone sobre `bbox_real(pagina, objeto)` mas MEDIO
+    PUNTO de margen por cada lado (Tarea 4c): si el bbox guardado es el
+    rectangulo PEDIDO, la redaccion no cubre la colocacion real y la
+    imagen se re-guardaria con pixeles en blanco (TRAMPA 4).
     """
-    # Copia propia del bbox ANTES de redactar: la redaccion modifica el
-    # diccionario que devolvio get_image_info (trampa 2).
-    bbox = fitz.Rect(objeto["bbox"])
+    # Trampa 4: primero el rectangulo REAL de la pagina, despues el
+    # margen de medio punto por lado (`+ (-0.5, -0.5, 0.5, 0.5)`). La
+    # copia es propia y se hace ANTES de redactar: la redaccion modifica
+    # el diccionario que devolvio get_image_info (trampa 2).
+    bbox = fitz.Rect(bbox_real(pagina, objeto))
+    bbox += (-0.5, -0.5, 0.5, 0.5)
     pagina.add_redact_annot(bbox)
     if objeto["tipo"] == "imagen":
         pagina.apply_redactions(
@@ -311,56 +405,95 @@ def borrar_objeto(pagina, objeto):
     )
 
 
+def mover_objetos(documento, numero_pagina, planes):
+    """Mueve o redimensiona VARIOS objetos de una vez (Tarea 4b).
+
+    `planes` es una lista de `(objeto, rect_nuevo)`, con los rectangulos
+    en coordenadas de PDF. Primero valida que TODOS los objetos sean
+    `movible`: si alguno no lo es, lanza `ValueError` ANTES de tocar la
+    pagina (queda todo exactamente como estaba).
+
+    Despues trabaja en DOS fases:
+
+    1. **Borrar todos:** por cada objeto se vuelve a pedir la pagina
+       (`documento[numero_pagina]`) y se aplica SU redaccion con
+       `borrar_objeto` (una `add_redact_annot` y SU
+       `apply_redactions` POR objeto: TRAMPA 3, nunca varias
+       redacciones juntas, porque ahi la forma grande no se borria).
+    2. **Colocar todos:** primero las formas EN SU ORDEN DE PINTADO
+       original (el orden de `listar_formas`, de atras hacia adelante)
+       y despues las imagenes. Cada forma se dibuja POR DEBAJO del
+       contenido (`draw_rect(..., overlay=False)`), salvo que su
+       rectangulo nuevo quede COMPLETAMENTE dentro de otra forma que
+       siga en la pagina: entonces se dibuja ENCIMA (`overlay=True`),
+       para que una figura chica no quede tapada por el banner. Las
+       imagenes se colocan como siempre:
+       `insert_image(rect, xref=..., keep_proportion=False)`.
+
+    Con eso se evitan los dos problemas de mover objeto por objeto:
+    la redaccion del banner se llevaba la figura chica ya recolocada,
+    y la forma movida quedaba pintada ENCIMA de todo (tapaba el texto
+    blanco que tenia sobre ella).
+    """
+    for objeto, _ in planes:
+        if not objeto["movible"]:
+            raise ValueError(
+                "Este objeto no se puede mover: es una forma que no es un "
+                "rectangulo simple o una imagen girada."
+            )
+    if not planes:
+        return
+
+    # El orden de pintado de las formas se anota ANTES de la fase 1,
+    # porque ahi se borran de la pagina.
+    originales = listar_formas(documento[numero_pagina])
+
+    # Fase 1: una redaccion y su apply_redactions POR objeto (trampa 3).
+    for objeto, _ in planes:
+        borrar_objeto(documento[numero_pagina], objeto)
+
+    # Fase 2: primero las formas en orden de pintado...
+    for objeto, rect_nuevo in _formas_en_orden(originales, planes):
+        # Trampa 1: la pagina se vuelve a pedir en cada vuelta.
+        pagina = documento[numero_pagina]
+        rect_final = fitz.Rect(rect_nuevo)
+        encima = _dentro_de_otra_forma(pagina, rect_final)
+        pagina.draw_rect(
+            rect_final, color=None, fill=objeto["color"], overlay=encima
+        )
+    # ...y despues las imagenes.
+    for objeto, rect_nuevo in planes:
+        if objeto["tipo"] != "imagen":
+            continue
+        pagina = documento[numero_pagina]
+        pagina.insert_image(
+            fitz.Rect(rect_nuevo),
+            xref=objeto["xref"],
+            keep_proportion=False,
+        )
+
+
 def mover_objeto(pagina, objeto, rect_nuevo):
-    """Mueve o redimensiona un objeto hasta `rect_nuevo`.
+    """Mueve o redimensiona UN objeto hasta `rect_nuevo`.
+
+    Es solo un caso particular de `mover_objetos`: un plan de un unico
+    elemento (`pagina.parent` es el documento y `pagina.number` su
+    numero). Asi queda UNA sola forma de mover, con las dos fases, la
+    misma validacion y las mismas tecnicas comprobadas:
 
     - Imagen: se borra la colocacion vieja y se vuelve a colocar con
       `insert_image(rect_nuevo, xref=..., keep_proportion=False)`: ese
       xref reusa el MISMO objeto interno del PDF (no duplica el archivo
       y conserva la transparencia).
     - Forma simple: PRIMERO se borra con la redaccion y DESPUES se
-      redibuja con `draw_rect(rect_nuevo, color=None, fill=color)`. El
-      orden importa: si se dibuja antes, la redaccion podria borrar la
-      forma nueva.
+      redibuja. El orden importa: si se dibujara antes, la redaccion
+      podria borrar la forma nueva.
 
     Lanza `ValueError` (sin tocar la pagina) si el objeto no es
     `movible`: una forma que no es un rectangulo simple o una imagen
     girada.
     """
-    if not objeto["movible"]:
-        raise ValueError(
-            "Este objeto no se puede mover: es una forma que no es un "
-            "rectangulo simple o una imagen girada."
-        )
-
-    if objeto["tipo"] == "imagen":
-        # Copias PROPIAS antes de redactar (trampa 2): despues de
-        # apply_redactions el xref del diccionario original vale 0.
-        xref = objeto["xref"]
-        bbox = fitz.Rect(objeto["bbox"])
-        rect_final = fitz.Rect(rect_nuevo)
-        pagina.add_redact_annot(bbox)
-        pagina.apply_redactions(
-            images=PDF_REDACT_IMAGE_PIXELS,
-            graphics=PDF_REDACT_LINE_ART_NONE,
-            text=PDF_REDACT_TEXT_NONE,
-        )
-        pagina.insert_image(
-            rect_final, xref=xref, keep_proportion=False
-        )
-        return
-
-    # Copias PROPIAS antes de redactar, por el mismo motivo.
-    color = objeto["color"]
-    bbox = fitz.Rect(objeto["bbox"])
-    rect_final = fitz.Rect(rect_nuevo)
-    pagina.add_redact_annot(bbox)
-    pagina.apply_redactions(
-        images=PDF_REDACT_IMAGE_NONE,
-        graphics=PDF_REDACT_LINE_ART_REMOVE_IF_COVERED,
-        text=PDF_REDACT_TEXT_NONE,
-    )
-    pagina.draw_rect(rect_final, color=None, fill=color)
+    mover_objetos(pagina.parent, pagina.number, [(objeto, rect_nuevo)])
 
 
 # ---------------------------------------------------------------------
@@ -483,6 +616,48 @@ def _rect_por_esquina(original, asa, dx, dy):
     else:  # la que se jala es la de arriba: fijo el de abajo
         y0 = y1 - nuevo_alto
     return fitz.Rect(x0, y0, x1, y1)
+
+
+def _formas_en_orden(originales, planes):
+    """Los planes de FORMA en su orden de pintado original.
+
+    `originales` es `listar_formas(pagina)` tomada ANTES de borrar (de
+    atras hacia adelante): en esa lista se busca el indice de cada
+    forma para que en la fase 2 de `mover_objetos` se dibujen en el
+    mismo orden. Las formas que no aparecen ahi (o las repetidas) van
+    al final, en el orden en que venian en `planes`.
+    """
+    ordenadas = []
+    for objeto, rect_nuevo in planes:
+        if objeto["tipo"] != "forma":
+            continue
+        bbox = fitz.Rect(objeto["bbox"])
+        indice = len(originales)
+        for posicion, forma in enumerate(originales):
+            if fitz.Rect(forma["bbox"]) == bbox:
+                indice = posicion
+                break
+        ordenadas.append((indice, objeto, rect_nuevo))
+    ordenadas.sort(key=lambda entrada: entrada[0])
+    return [(objeto, rect_nuevo) for _, objeto, rect_nuevo in ordenadas]
+
+
+def _dentro_de_otra_forma(pagina, rect):
+    """`True` si `rect` queda COMPLETAMENTE dentro de otra forma.
+
+    Las formas se miran con `listar_formas(pagina)`, o sea como esta la
+    pagina en ese momento de la fase 2 (la propia ya se borro en la
+    fase 1). Un rectangulo IDENTICO al dado no cuenta, para que una
+    forma no se compare consigo misma ni con su rectangulo repetido.
+    """
+    caja = fitz.Rect(rect)
+    for forma in listar_formas(pagina):
+        otra = fitz.Rect(forma["bbox"])
+        if otra == caja:
+            continue  # el mismo rectangulo no cuenta
+        if otra.contains(caja):
+            return True
+    return False
 
 
 def _se_enciman(rect_a, rect_b):

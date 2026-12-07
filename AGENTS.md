@@ -27,7 +27,17 @@ Licencia AGPL-3.0. Código y comentarios en español.
 4. **No agregues dependencias** sin pedir permiso. Las permitidas están en
    `requirements.txt` y `requirements-dev.txt`.
 5. **No toques** `venv/`, `LICENSE`, `pyrightconfig.json` ni `.gitignore`.
-6. **No hagas commits ni push.** Diego hace los commits con GitHub Desktop.
+6. **Commits y push SOLO cuando Diego lo pida** en el prompt, y siempre con
+   estos candados:
+   - Antes, `git status` y `git diff --stat`, y muéstralos en tu resumen.
+   - `git add` con **rutas explícitas** (nunca `git add -A`, `git add .` ni
+     `-a`). **Nunca** agregues PDFs, imágenes ni archivos de prueba de Diego
+     (por ejemplo fichas técnicas de clientes).
+   - Solo en la rama `estandarizar`. **Nunca** `git push --force`, nunca
+     `git merge`, `git rebase`, `git reset --hard` ni cambiar de rama: el
+     merge a `main` lo decide y lo hace Diego.
+   - Mensaje con el estilo del historial (`feat: ... — <diseño> tarea N`).
+   - Si `git push` falla, detente y muestra el error; no intentes arreglarlo.
 7. **No borres archivos del usuario** (PDFs, imágenes, documentos).
 8. Sigue el estilo del código existente: nombres en español sin acentos ni
    ñ en identificadores (`tamano`, `pagina`), comentarios explicativos en

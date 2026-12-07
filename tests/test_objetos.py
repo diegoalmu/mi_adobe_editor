@@ -20,12 +20,14 @@ from objetos import (
     ASAS,
     MINIMO_REDIMENSIONAR,
     borrar_objeto,
+    bbox_real,
     dibujos_afectados,
     imagenes_encimadas,
     listar_formas,
     listar_imagenes,
     listar_objetos,
     mover_objeto,
+    mover_objetos,
     objeto_en_punto,
     objetos_dentro,
     rect_por_asa,
@@ -438,3 +440,367 @@ def test_rect_por_asa_con_asa_desconocida_lanza_error():
         rect_por_asa(original, "centro-arriba", 10, 10)
     # Todas las asas del diseno estan en la tupla ASAS.
     assert ASAS == ("ni", "n", "nd", "d", "sd", "s", "si", "i", "centro")
+
+
+# ---------------------------------------------------------------------
+# TAREA 4b: mover VARIOS objetos a la vez y las figuras chicas
+# ---------------------------------------------------------------------
+
+# Area del texto blanco "CTNW-500W" de _pdf_banner_chica_texto (siempre
+# DENTRO del banner, aunque el banner se mueva 20 pt hacia abajo).
+_RECT_TEXTO = fitz.Rect(78, 114, 165, 138)
+
+
+def _pdf_banner_chica_texto():
+    """Banner azul + figura chica naranja de 8 x 8 adentro + texto blanco.
+
+    El orden de pintado es el de la ficha CTNW-500W: primero el banner
+    (queda detras), despues la figura chica y por ultimo el texto
+    blanco encima de los dos.
+    """
+    documento = fitz.open()
+    pagina = documento.new_page(width=595, height=842)
+    pagina.draw_rect(
+        fitz.Rect(72, 72, 400, 150), color=None, fill=(0.0, 0.4, 1.0)
+    )
+    pagina.draw_rect(
+        fitz.Rect(300, 100, 308, 108), color=None, fill=(1.0, 0.5, 0.0)
+    )
+    pagina.insert_text(
+        (80, 130),
+        "CTNW-500W",
+        fontsize=14,
+        fontname="helv",
+        color=(1, 1, 1),
+    )
+    return documento
+
+
+def _buscar_forma(formas, rect):
+    """La forma cuyo `bbox` coincide con `rect` (falla si no hay 1)."""
+    encontradas = [
+        forma for forma in formas if _cerca(forma["bbox"], rect)
+    ]
+    assert len(encontradas) == 1
+    return encontradas[0]
+
+
+def _pixeles_blancos(pagina, rect):
+    """Cuantos pixeles casi blancos hay en `rect` de la pagina pintada."""
+    pix = pagina.get_pixmap()
+    total = 0
+    for x in range(int(rect.x0), int(rect.x1)):
+        for y in range(int(rect.y0), int(rect.y1)):
+            rojo, verde, azul = pix.pixel(x, y)
+            if rojo > 250 and verde > 250 and azul > 250:
+                total += 1
+    return total
+
+
+def _es_pixel_naranja(pagina, x, y):
+    """`True` si el pixel (x, y) es naranja (el color de la figura chica)."""
+    rojo, verde, azul = pagina.get_pixmap().pixel(x, y)
+    return rojo > 200 and 60 < verde < 200 and azul < 60
+
+
+def test_mover_las_dos_formas_juntas_las_deja_a_las_dos():
+    """Banner + figura chica movidos JUNTOS quedan las dos y el texto se ve.
+
+    Se comprueba con los dos ordenes posibles de `planes`: el resultado
+    tiene que ser el mismo, porque `mover_objetos` respeta el orden de
+    pintado original (asi no se pisa la chica con el banner).
+    """
+    for planes_al_reves in (False, True):
+        documento = _pdf_banner_chica_texto()
+        pagina = documento[0]
+        formas = listar_formas(pagina, tamano_minimo=0)
+        banner = _buscar_forma(formas, fitz.Rect(72, 72, 400, 150))
+        chica = _buscar_forma(formas, fitz.Rect(300, 100, 308, 108))
+        planes = [
+            (banner, fitz.Rect(72, 92, 400, 170)),
+            (chica, fitz.Rect(300, 120, 308, 128)),
+        ]
+        if planes_al_reves:
+            planes.reverse()
+
+        mover_objetos(documento, 0, planes)
+
+        # Trampa 1: se vuelve a pedir la pagina antes de listar.
+        pagina = documento[0]
+        despues = listar_formas(pagina, tamano_minimo=0)
+        assert any(
+            _cerca(forma["bbox"], fitz.Rect(72, 92, 400, 170))
+            for forma in despues
+        ), f"se perdio el banner (orden_al_reves={planes_al_reves})"
+        assert any(
+            _cerca(forma["bbox"], fitz.Rect(300, 120, 308, 128))
+            for forma in despues
+        ), f"se perdio la figura chica (orden_al_reves={planes_al_reves})"
+        # Las formas VIEJAS desaparecieron (si las redacciones se
+        # aplicaran juntas, el banner viejo quedaria atras).
+        assert not any(
+            _cerca(forma["bbox"], fitz.Rect(72, 72, 400, 150))
+            for forma in despues
+        ), f"quedo el banner viejo (orden_al_reves={planes_al_reves})"
+        assert not any(
+            _cerca(forma["bbox"], fitz.Rect(300, 100, 308, 108))
+            for forma in despues
+        ), f"quedo la figura vieja (orden_al_reves={planes_al_reves})"
+        # La chica se ve (pixel naranja) y el texto blanco sigue encima.
+        assert _es_pixel_naranja(pagina, 304, 124)
+        assert _pixeles_blancos(pagina, _RECT_TEXTO) > 0
+        documento.close()
+
+
+def test_mover_solo_la_chica_la_deja_visible_sobre_el_banner():
+    """La chica movida dentro del banner se dibuja ENCIMA (no tapada)."""
+    documento = _pdf_banner_chica_texto()
+    pagina = documento[0]
+    chica = _buscar_forma(
+        listar_formas(pagina, tamano_minimo=0), fitz.Rect(300, 100, 308, 108)
+    )
+
+    # Movida adentro del MISMO banner (que no se toca).
+    mover_objetos(documento, 0, [(chica, fitz.Rect(330, 100, 338, 108))])
+
+    pagina = documento[0]
+    despues = listar_formas(pagina, tamano_minimo=0)
+    assert any(
+        _cerca(forma["bbox"], fitz.Rect(330, 100, 338, 108))
+        for forma in despues
+    )
+    # La posicion vieja de la chica ya no existe.
+    assert not any(
+        _cerca(forma["bbox"], fitz.Rect(300, 100, 308, 108))
+        for forma in despues
+    )
+    # El banner sigue en su lugar y la chica se ve encima: el pixel del
+    # centro de la chica es naranja (si quedara debajo, seria azul).
+    assert any(
+        _cerca(forma["bbox"], fitz.Rect(72, 72, 400, 150))
+        for forma in despues
+    )
+    assert _es_pixel_naranja(pagina, 334, 104)
+
+
+def test_mover_solo_el_banner_deja_el_texto_blanco_visible():
+    """El banner movido queda DEBAJO del texto: el texto se sigue viendo."""
+    documento = _pdf_banner_chica_texto()
+    pagina = documento[0]
+    texto_antes = pagina.get_text()
+    banner = _buscar_forma(listar_formas(pagina), fitz.Rect(72, 72, 400, 150))
+
+    mover_objetos(documento, 0, [(banner, fitz.Rect(72, 92, 400, 170))])
+
+    pagina = documento[0]
+    assert any(
+        _cerca(forma["bbox"], fitz.Rect(72, 92, 400, 170))
+        for forma in listar_formas(pagina)
+    )
+    # La posicion vieja del banner ya no existe.
+    assert not any(
+        _cerca(forma["bbox"], fitz.Rect(72, 72, 400, 150))
+        for forma in listar_formas(pagina)
+    )
+    # Si el banner quedara ENCIMA del contenido, el texto blanco
+    # desapareceria (solo se veria azul en su area).
+    assert _pixeles_blancos(pagina, _RECT_TEXTO) > 0
+    assert pagina.get_text() == texto_antes
+
+
+def test_mover_objetos_con_un_objeto_no_movible_no_toca_la_pagina():
+    """La validacion es ANTES de tocar nada: ni siquiera el movible."""
+    documento = fitz.open()
+    pagina = documento.new_page(width=595, height=842)
+    pagina.draw_rect(
+        fitz.Rect(72, 72, 300, 120), color=None, fill=(1.0, 0.5, 0.0)
+    )
+    trazado = pagina.new_shape()
+    trazado.draw_rect(fitz.Rect(72, 300, 200, 400))
+    trazado.draw_rect(fitz.Rect(210, 300, 340, 400))
+    trazado.finish(color=None, fill=(0.0, 0.0, 1.0))
+    trazado.commit()
+
+    pagina = documento[0]
+    formas = listar_formas(pagina)
+    assert len(formas) == 2
+    movible = _buscar_forma(formas, fitz.Rect(72, 72, 300, 120))
+    compuesta = _buscar_forma(formas, fitz.Rect(72, 300, 340, 400))
+    assert compuesta["movible"] is False
+    dibujos_antes = len(pagina.get_drawings())
+
+    # El plan va con el objeto movible PRIMERO: si la validacion no
+    # fuera antes de todo, ese ya se habria borrado.
+    with pytest.raises(ValueError, match="no se puede mover"):
+        mover_objetos(
+            documento,
+            0,
+            [
+                (movible, fitz.Rect(400, 400, 450, 450)),
+                (compuesta, fitz.Rect(460, 400, 520, 460)),
+            ],
+        )
+
+    # La pagina queda exactamente como estaba.
+    assert len(documento[0].get_drawings()) == dibujos_antes
+
+
+def test_listar_formas_sin_parametro_es_igual_y_con_cero_incluye_la_chica():
+    """Sin parametro sigue listando lo de siempre; con 0 entra la de 8 x 8."""
+    documento = fitz.open()
+    pagina = documento.new_page(width=595, height=842)
+    pagina.draw_rect(
+        fitz.Rect(72, 72, 300, 120), color=None, fill=(1.0, 0.5, 0.0)
+    )
+    # Una figura de 8 x 8 pt: chica que el filtro de 15 ignora.
+    pagina.draw_rect(
+        fitz.Rect(400, 400, 408, 408), color=None, fill=(0.0, 1.0, 0.0)
+    )
+
+    pagina = documento[0]
+    por_defecto = listar_formas(pagina)
+    # Sin parametro: exactamente lo mismo que antes (solo la grande).
+    assert len(por_defecto) == 1
+    assert _cerca(por_defecto[0]["bbox"], fitz.Rect(72, 72, 300, 120))
+    # Pasar 15 a mano tiene que dar lo mismo que no pasarlo.
+    iguales = listar_formas(pagina, tamano_minimo=15)
+    assert len(iguales) == len(por_defecto)
+    for pareja in zip(iguales, por_defecto):
+        assert _cerca(pareja[0]["bbox"], pareja[1]["bbox"])
+        assert pareja[0]["movible"] == pareja[1]["movible"]
+        assert pareja[0]["color"] == pareja[1]["color"]
+    # Con 0 no filtra por tamano: entra la figura de 8 x 8 pt.
+    con_cero = listar_formas(pagina, tamano_minimo=0)
+    assert len(con_cero) == 2
+    assert any(
+        _cerca(forma["bbox"], fitz.Rect(400, 400, 408, 408))
+        for forma in con_cero
+    )
+
+
+# ---------------------------------------------------------------------
+# TAREA 4c: el rectangulo pedido no es el real (trampa 4)
+# ---------------------------------------------------------------------
+
+
+def _encoger(objeto, margen=0.0001):
+    """Copia del diccionario con el `bbox` encogido `margen` pt por lado.
+
+    Simula la TRAMPA 4 del diseno: el bbox guardado (el rectangulo
+    pedido) puede ser mas chico que la colocacion real de la pagina.
+    """
+    bbox = fitz.Rect(objeto["bbox"])
+    copia = dict(objeto)
+    copia["bbox"] = fitz.Rect(
+        bbox.x0 + margen,
+        bbox.y0 + margen,
+        bbox.x1 - margen,
+        bbox.y1 - margen,
+    )
+    return copia
+
+
+def test_imagenes_encimadas_con_el_bbox_encogido_reconoce_la_propia():
+    """Con el bbox encogido la propia imagen no se cuenta como OTRA.
+
+    Con el codigo anterior (`==` exacto) la imagen de una sola pagina
+    salia como "otra" y salia el aviso "Otra imagen se encima".
+    """
+    documento = fitz.open()
+    pagina = documento.new_page(width=595, height=842)
+    pagina.insert_image(
+        fitz.Rect(72, 72, 172, 172), stream=_png()
+    )
+
+    pagina = documento[0]
+    imagenes = listar_imagenes(pagina)
+    assert len(imagenes) == 1
+    imagen = _encoger(imagenes[0])
+    assert imagenes_encimadas(pagina, imagen) == 0
+
+
+def test_mover_imagen_con_el_bbox_encogido_deja_una_sola_imagen():
+    """Mover con el bbox encogido borra la vieja: queda UNA imagen.
+
+    Con el codigo anterior la redaccion no cubria la colocacion real y
+    quedaban 2 imagenes (el fantasma blanco de la trampa 4).
+    """
+    documento = fitz.open()
+    pagina = documento.new_page(width=595, height=842)
+    xref = pagina.insert_image(
+        fitz.Rect(72, 72, 172, 172), stream=_png()
+    )
+
+    pagina = documento[0]
+    imagen = _encoger(listar_imagenes(pagina)[0])
+    rect_nuevo = fitz.Rect(300, 72, 400, 172)
+    mover_objeto(pagina, imagen, rect_nuevo)
+
+    # Trampa 1: se vuelve a pedir la pagina antes de listar.
+    pagina = documento[0]
+    despues = listar_imagenes(pagina)
+    assert len(despues) == 1  # con el codigo anterior quedaban 2
+    assert despues[0]["xref"] == xref
+    assert _cerca(despues[0]["bbox"], rect_nuevo)
+
+
+def test_mover_forma_con_el_bbox_encogido_deja_una_sola_forma():
+    """Mover la forma con el bbox encogido deja UNA sola de ese color."""
+    documento = fitz.open()
+    pagina = documento.new_page(width=595, height=842)
+    color = (1.0, 0.5, 0.0)
+    pagina.draw_rect(
+        fitz.Rect(72, 72, 300, 120), color=None, fill=color
+    )
+
+    pagina = documento[0]
+    forma = _encoger(listar_formas(pagina)[0])
+    rect_nuevo = fitz.Rect(300, 200, 500, 260)
+    mover_objeto(pagina, forma, rect_nuevo)
+
+    # Trampa 1: se vuelve a pedir la pagina antes de listar.
+    pagina = documento[0]
+    del_color = [
+        otra for otra in listar_formas(pagina) if otra["color"] == color
+    ]
+    assert len(del_color) == 1  # con el codigo anterior quedaban 2
+    assert _cerca(del_color[0]["bbox"], rect_nuevo)
+
+
+def test_mover_la_imagen_tres_veces_con_el_diccionario_de_la_seleccion():
+    """Tres movimientos seguidos con el diccionario que queda en la
+    seleccion dejan UNA sola imagen.
+
+    Cada vuelta hace lo que hace `terminar_arrastre` en main.py
+    (Tarea 4c): anota el rectangulo pedido y despues lo refina con
+    `bbox_real` de la pagina pedida de nuevo. Sin eso, la redaccion del
+    siguiente movimiento no cubriria la imagen real y quedarian
+    fantasmas.
+    """
+    documento = fitz.open()
+    pagina = documento.new_page(width=595, height=842)
+    xref = pagina.insert_image(
+        fitz.Rect(72, 72, 172, 172), stream=_png()
+    )
+
+    pagina = documento[0]
+    imagen = _encoger(listar_imagenes(pagina)[0])
+    rectangulos = (
+        fitz.Rect(300, 72, 400, 172),
+        fitz.Rect(300, 200, 400, 300),
+        fitz.Rect(72, 400, 172, 500),
+    )
+
+    for rect_nuevo in rectangulos:
+        # Trampa 1: la pagina se pide nueva en cada movimiento.
+        pagina = documento[0]
+        mover_objeto(pagina, imagen, rect_nuevo)
+        # Lo que hace terminar_arrastre en app/main.py.
+        imagen["bbox"] = fitz.Rect(rect_nuevo)
+        imagen["bbox"] = bbox_real(documento[0], imagen)
+
+    pagina = documento[0]
+    despues = listar_imagenes(pagina)
+    assert len(despues) == 1  # con el codigo anterior crecia en cada vuelta
+    assert despues[0]["xref"] == xref
+    assert _cerca(despues[0]["bbox"], rectangulos[-1])

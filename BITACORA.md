@@ -2183,6 +2183,277 @@ anteriores + las 16 nuevas).
 
 ---
 
+## Sesión 37 — 2026-12-03
+
+**Objetivo de la sesión:** Tarea 4 de `DISENO_SELECCIONAR_OBJETOS.md`
+("Mover y redimensionar con el ratón") en la herramienta "Editar
+contenido": arrastrar desde dentro de la selección mueve, jalar un
+cuadrito (asa) redimensiona, el cursor avisa en qué zona está el ratón,
+durante el arrastre solo se pinta el contorno nuevo y al soltar se
+aplica con un solo paso de Deshacer.
+
+**Actividades realizadas:**
+1. **`app/main.py`:**
+   - **Líneas 46–48:** se agregó `QPoint` al import de QtCore.
+   - **`EtiquetaPDF` (líneas 282–412):** el constructor ahora recibe
+     la ventana (`editor`), prende `setMouseTracking(True)` y guarda
+     `arrastando`; `mousePressEvent` (300) inicia el arrastre con
+     `iniciar_arrastre` solo si no hay Ctrl (si no, el recuadro de
+     selección de la Tarea 3 sigue igual); `mouseMoveEvent` (316)
+     pinta la vista previa mientras se arrastra y sin botón cambia el
+     cursor; `mouseReleaseEvent` (331) aplica con `terminar_arrastre`
+     (o cancela si el movimiento fue menor a 3 px en ambos ejes y
+     cae al clic de siempre); `mouseDoubleClickEvent` (366) cancela
+     el arrastre antes de emitir; `_actualizar_cursor` (380) pone
+     `SizeAllCursor` (mover) o las flechas de redimensionar según el
+     asa, y `unsetCursor()` si no hay zona. La señal `seleccion_lista`
+     no se tocó.
+   - **`EditorPDF.__init__ (línea 483):** nuevo estado
+     `self.arrastre = None`; **línea 1053:** cada etiqueta se crea con
+     `EtiquetaPDF(numero, self)`.
+   - **Bloque nuevo "MOVER Y REDIMENSIONAR CON EL RATON" (líneas
+     1521–1821):** `_rect_pixeles_de_bbox` (1529),
+     `_rect_seleccion_pixeles` (1536), `_seleccion_movible` (1554),
+     `zona_de_arrastre` (1560, devuelve `("asa", nombre)`,
+     `("mover", None)` o `None`; mira las asas ANTES de exigir estar
+     dentro del rect, porque la mitad exterior del cuadrito queda
+     afuera), `iniciar_arrastre` (1604, guarda la base sin selección
+     para la vista previa), `_rects_de_arrastre_pdf` (1630, calcula
+     con `rect_por_asa` o el desplazamiento, en puntos PDF),
+     `actualizar_arrastre` (1664, copia de la base + contorno
+     punteado, sin tocar el documento), `terminar_arrastre` (1693,
+     aviso si algo no es movible, `_confirmar_antes_de_modificar`,
+     UN `registrar_cambio`, trampa 1 en cada `mover_objeto`,
+     actualiza `objeto["bbox"]`, `except` con
+     `_revertir_cambio_fallido`), `cancelar_arrastre` (1771) y
+     `_confirmar_antes_de_modificar` (1786, copia de los avisos de
+     `borrar_seleccion`, que NO se tocó por regla de alcance).
+   - **Refactors mínimos (mismo comportamiento):** `_pixmap_de_cajas`
+     (1843) extrae el pintado de recuadros que `refrescar_recuadros_pagina`
+     (1865) y la vista previa comparten; `_rects_de_asas` (2215) es
+     la fuente única de los 8 cuadritos y ahora la usan tanto
+     `_dibujar_asas` (2246) como la detección del asa; y en
+     `alternar_cajas_de_texto` (2253) la rama `else` suma
+     `etiqueta.unsetCursor()`.
+2. **`tests/test_main_mover.py`** (nuevo, 9 pruebas, offscreen,
+   zoom 1.0): mover imagen, mover forma simple, mover 2 objetos en un
+   solo paso de Deshacer ("Mover 2 objetos"), jalar el asa "sd"
+   (72,72,172,172 → 72,72,222,222), forma no simple no cambia el
+   documento ni el historial (aviso en la barra de estado),
+   `zona_de_arrastre` (asa/mover/fuera/otra página/otra herramienta),
+   `iniciar_arrastre` sin selección o fuera de ella → False,
+   `cancelar_arrastre` no toca nada, y arrastre con editor en línea
+   abierto no arranca.
+3. **`BITACORA.md`:** esta entrada (Sesión 37).
+
+**Resultado:** **pyright** → 40 errores, exactamente los mismos de
+antes de empezar (38 en `main.py` y 2 en `test_deshacer.py`, todos
+ruidos conocidos); 0 errores nuevos. **pytest** → 147/147 en verde
+(los 138 anteriores + las 9 nuevas).
+
+**Pendiente:**
+- 👁️ **Validación visual de Diego** con una ficha técnica real
+  (CTNW-500W): arrastrar una imagen y una forma, jalar cada asa
+  (cursores de flechas y diagonales), ver que la vista previa muestre
+  solo el contorno, que al soltar entre un solo paso de Deshacer, y
+  que un arrastre chico (< 3 px) cuente como clic.
+- **No se hizo (queda para que Diego lo decida):** los dos "Agregados
+  tras la validación visual de la Tarea 3" de `DISENO_SELECCIONAR_OBJETOS.md`
+  (líneas 260–276): (a) `listar_formas(pagina, tamano_minimo=15)` en
+  `app/objetos.py` + que Ctrl + arrastrar tome formas chicas de
+  cualquier tamaño; (b) la errata "perdara" → "perdera" en el aviso de
+  `borrar_seleccion` de `main.py`. Tocan archivos/funciones fuera del
+  alcance de esta tarea.
+- Duplicación a vigilar: los avisos de `_confirmar_antes_de_modificar`
+  son una copia de los de `borrar_seleccion`; si cambia uno, hay que
+  cambiar el otro.
+
+---
+
+## Sesión 38 — 2026-12-03
+
+**Objetivo de la sesión:** Tarea 4b de `DISENO_SELECCIONAR_OBJETOS.md`
+("Ajustes tras revisar la Tarea 4"): mover varios objetos de una vez en
+dos fases (sin perder la figura chica que está dentro del banner y sin
+que la forma movida tape el texto), avisos de borrar/mover sin duplicar
+con la errata "perdara" → "perdera", y las figuras chicas tomadas con
+Ctrl + arrastrar.
+
+**Actividades realizadas:**
+1. **`app/objetos.py`:**
+   - **Líneas 25–28, 38–42 y 46–64:** docstring del módulo: firma
+     `listar_formas(pagina, tamano_minimo=15)`, `mover_objetos` en la
+     lista de funciones y el encabezado pasó de "DOS TRAMPAS" a "TRES
+     TRAMPAS", agregando la trampa 3 (varias `add_redact_annot` con UN
+     solo `apply_redactions` no borran la forma grande).
+   - **Líneas 160–198:** `listar_formas(pagina, tamano_minimo=15)`: el
+     filtro de ancho/alto ahora usa el parámetro
+     (`rect.width < tamano_minimo or rect.height < tamano_minimo`, con
+     0 no filtra); sin pasarlo el valor es 15 y devuelve exactamente lo
+     mismo que antes.
+   - **Línea 272:** el docstring de `imagenes_encimadas` ya cita el
+     aviso corregido ("perdera").
+   - **Líneas 327–392:** función nueva `mover_objetos(documento,
+     numero_pagina, planes)`: valida que TODOS los objetos sean
+     `movible` ANTES de tocar nada (`ValueError` en español); **fase 1**
+     (370–372) borra todos, una redacción y su `apply_redactions` por
+     objeto con `borrar_objeto` y página nueva cada vez (trampa 3);
+     **fase 2** (374–392) coloca primero las formas en su orden de
+     pintado original con `draw_rect(..., overlay=False)` (por debajo
+     del contenido), salvo que su rectángulo nuevo quede
+     completamente dentro de otra forma que siga en la página (entonces
+     `overlay=True`), y después las imágenes con
+     `insert_image(rect, xref=..., keep_proportion=False)`.
+   - **Líneas 395–415:** `mover_objeto` ya no tiene lógica propia:
+     llama a `mover_objetos` con un plan de un elemento, usando
+     `pagina.parent` (el documento) y `pagina.number`.
+   - **Líneas 540–561:** `_formas_en_orden` (busca cada forma en
+     `listar_formas` de antes de borrar para respetar el orden de
+     pintado) y **líneas 564–579** `_dentro_de_otra_forma` (dentro de
+     otra forma de la página actual, sin contar un rectángulo idéntico).
+2. **`app/main.py`:**
+   - **`al_seleccionar_con_ctrl` (líneas 1287–1340):** el Ctrl + clic
+     sigue usando `listar_objetos` (solo formas de 15 pt o más); el
+     Ctrl + arrastrar (líneas 1333–1336) ahora junta
+     `listar_imagenes(pagina)` + `listar_formas(pagina,
+     tamano_minimo=0)`, así toma las figuras chicas de cualquier
+     tamaño.
+   - **`borrar_seleccion` (líneas 1442–1495):** su copia de los avisos
+     (el bloque con dos `QMessageBox.question`, líneas antiguas
+     1453–1477) se reemplazó por UNA llamada a
+     `_confirmar_antes_de_modificar` (líneas 1465–1469); el docstring
+     (1445–1452) dice dónde viven los avisos.
+   - **`_confirmar_antes_de_modificar` (líneas 1779–1813):** es ahora
+     el único lugar con los avisos (docstring sin la nota de "es una
+     copia de `borrar_seleccion`") y ahí quedó corregida la errata:
+     "perdera" (línea 1809, antes "perdara").
+   - **`terminar_arrastre` (líneas 1685–1761):** el bloque de mover
+     (1734–1750) arma `planes = list(zip(objetos_seleccion,
+     rects_finales))` y llama UNA sola vez a
+     `objetos.mover_objetos(self.documento, numero_pagina, planes)`,
+     con el mismo `registrar_cambio`, el mismo `except` y la misma
+     actualización de `objeto["bbox"]`.
+3. **`tests/test_objetos.py`** (import de `mover_objetos` en la línea
+   28; bloque nuevo de la Tarea 4b en las líneas 444–684):
+   - helpers `_RECT_TEXTO` (450), `_pdf_banner_chica_texto` (453, banner
+     azul + figura naranja de 8 × 8 + texto blanco encima),
+     `_buscar_forma` (478), `_pixeles_blancos` (487) y
+     `_es_pixel_naranja` (499);
+   - 5 pruebas: mover banner + chica juntos en ambos órdenes de las
+     `planes` deja las dos y borra las viejas (505); mover solo la
+     chica la deja visible (pixel naranja) encima del banner (554);
+     mover solo el banner deja el texto blanco visible (585);
+     `mover_objetos` con un objeto no movible lanza `ValueError` sin
+     cambiar la página, ni siquiera el objeto movible que va primero
+     (610); `listar_formas(pagina)` sin parámetro da lo mismo que con
+     `tamano_minimo=15` y con `0` incluye la forma de 8 × 8 pt (647).
+4. **`tests/test_main_mover.py`** (`QMessageBox` agregado al import,
+   línea 16; 2 pruebas nuevas):
+   - `test_ctrl_arrastrar_toma_las_figuras_chicas` (291): el clic
+     suelto NO toma la figura de 8 × 8, el Ctrl + arrastrar sí, y Supr
+     la borra;
+   - `test_el_aviso_de_imagenes_encimadas_dice_perdera` (329): el aviso
+     contiene "perdera" y no contiene "perdara".
+5. **`BITACORA.md`:** esta entrada (Sesión 38).
+
+**Resultado:** **pyright** → 40 errores, exactamente los mismos de antes
+de empezar (38 en `main.py` y 2 en `test_deshacer.py`, todos ruidos
+conocidos); 0 errores nuevos y ninguno en `objetos.py` ni en los tests
+tocados. **pytest** → 154/154 en verde (los 147 anteriores + las 7
+nuevas). Control hecho a mano: con el banner pintado por debajo del
+contenido el área del texto da 58 pixeles blancos y con él encima da
+0 (o sea, el test detecta el bug de la Tarea 4).
+
+**Pendiente:**
+- 👁️ **Validación visual de Diego** con la ficha CTNW-500W: Ctrl +
+  arrastrar sobre "PLUS", "MR" e "Ilumina ahorrando" para tomarlas
+  (recuadro punteado, sin recuadro naranja) y borrarlas con Supr;
+  mover el banner y ver que el texto blanco siga encima; mover juntos
+  banner + figura chica en los dos órdenes; mover solo la figura chica
+  (se debe ver naranja sobre el banner); y el aviso de imágenes
+  encimadas con el texto "perdera".
+- Seguir con la **Tarea 5** del diseño (documentación): `README.md`,
+  `ROADMAP.md`, `BITACORA.md`, marcar el diseño como completado y la
+  ayuda de la barra de estado con los atajos.
+- Sin cambios en la Tarea 5 ni en archivos fuera del alcance de esta
+  tarea.
+
+---
+
+## Sesión 39 — 2026-12-07
+
+**Objetivo de la sesión:** Tarea 4c de `DISENO_SELECCIONAR_OBJETOS.md`
+("Ajustes tras la validación visual con la ficha real"): sacar los
+recuadros verdes fantasma al mover la imagen varias veces, los "cuadros
+blancos" sobre el banner movido y el aviso "Otra imagen se encima" con
+una sola imagen en la página. Causa (trampa 4): el rectángulo pedido no
+es el real.
+
+**Actividades realizadas:**
+1. **`app/objetos.py`:**
+   - **Encabezado (líneas 34–52):** la lista de funciones del módulo
+     ya incluye `casi_igual` y `bbox_real`, y el texto de
+     `borrar_objeto` avisa el margen de medio punto; **líneas 55–82:**
+     ahora son CUATRO las trampas del módulo y la 4 explica que
+     `insert_image` deja la imagen en un rectángulo distinto del
+     pedido (medido: 0.00007 pt) y cuál es la regla.
+   - **`casi_igual(a, b, tolerancia=1.0)` (líneas 257–277):** dos
+     rectángulos son "el mismo" si cada coordenada (x0, y0, x1, y1)
+     difiere a lo más `tolerancia` puntos. Las coordenadas se pasan en
+     tuplas porque pyright no ve `fitz.Rect` como iterable.
+   - **`imagenes_encimadas` (líneas 305–331):** la propia imagen se
+     reconoce con `casi_igual` (mismo `xref`) en lugar de `==`
+     (línea 324): con el bbox guardado (el rectángulo pedido) ya no
+     se cuenta como "otra" y no sale el aviso con una sola imagen.
+   - **`bbox_real(pagina, objeto)` (líneas 333–362):** la colocación
+     real del objeto en la página pedida de nuevo; para imagen busca
+     la de su mismo `xref` casi_igual, para forma la de
+     `listar_formas(pagina, tamano_minimo=0)` casi_igual, y si no la
+     encuentra devuelve el bbox del objeto tal cual.
+   - **`borrar_objeto` (líneas 369–404):** redacta
+     `bbox_real(pagina, objeto)` más `+ (-0.5, -0.5, 0.5, 0.5)` (medio
+     punto de margen por cada lado), para imágenes y para formas.
+2. **`app/main.py` — `terminar_arrastre` (líneas 1740–1751):** después
+   de `mover_objetos`, cada objeto de la selección anota primero el
+   rectángulo pedido y después lo refina con
+   `objetos.bbox_real(...)` de la página pedida de nuevo; el contorno
+   punteado y el siguiente movimiento usan la posición real (no la
+   pedida).
+3. **`tests/test_objetos.py`:** import de `bbox_real` (línea 23) y
+   bloque nuevo de la Tarea 4c (líneas 680–806): helper `_encoger`
+   (686) que copia el diccionario con el bbox encogido 0.0001 pt por
+   cada lado (simula la trampa 4, sin usar ninguna ficha de Tecnoled)
+   y 4 pruebas: `imagenes_encimadas` da 0 con ese diccionario (703);
+   `mover_objeto` con el bbox encogido deja una sola imagen (722) y
+   una sola forma de ese color (747); mover la imagen 3 veces seguidas
+   con el diccionario que queda en la selección —anota el pedido y
+   refina con `bbox_real`, como hace `terminar_arrastre`— deja 1
+   imagen (770).
+4. **`BITACORA.md`:** esta entrada (Sesión 39).
+
+**Resultado:** **pyright** → 40 errores, exactamente los mismos de
+antes de empezar (38 en `main.py` y 2 en `test_deshacer.py`, todos
+ruidos conocidos); 0 errores nuevos y ninguno en `objetos.py` ni en
+los tests tocados. **pytest** → 158/158 en verde (los 154 anteriores +
+las 4 nuevas). Control hecho a mano con el código anterior (script en
+`/tmp/opencode`): con el bbox encogido, `imagenes_encimadas` daba 1
+(aviso con una sola imagen) y la redacción dejaba la imagen y la forma
+en la página, o sea que las pruebas nuevas detectan el bug de la
+Tarea 4c. No se subió ningún PDF de Tecnoled al repositorio.
+
+**Pendiente:**
+- 👁️ **Validación visual de Diego** con la ficha CTNW-500W: mover el
+  reflector 3 o 4 veces (sin recuadros verdes fantasma ni aviso de
+  imagen encimada), mover el banner (azul y visible, sin cuadros
+  blancos) y Ctrl + arrastrar sobre "Ilumina ahorrando" + Supr.
+- Seguir con la **Tarea 5** del diseño (documentación): `README.md`,
+  `ROADMAP.md`, `BITACORA.md`, marcar el diseño como completado y la
+  ayuda de la barra de estado con los atajos.
+- Sin cambios en la Tarea 5 ni en archivos fuera del alcance de esta
+  tarea.
+
+---
+
 <!-- Copia el bloque de abajo cada vez que trabajemos una nueva sesión -->
 <!--
 ## Sesión N — YYYY-MM-DD

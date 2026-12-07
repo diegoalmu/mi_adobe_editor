@@ -43,7 +43,9 @@ from PySide6.QtGui import (
     QPixmap, QImage, QAction, QIcon, QColor, QPainter, QPen,
     QFont, QTextCharFormat, QTextCursor, QKeySequence, QShortcut,
 )
-from PySide6.QtCore import Qt, QRect, QSize, Signal, QTranslator, QLibraryInfo, QLocale
+from PySide6.QtCore import (
+    Qt, QRect, QSize, QPoint, Signal, QTranslator, QLibraryInfo, QLocale,
+)
 
 from dialogo_nuevo_campo import DialogoNuevoCampo
 from editor_texto import (
@@ -277,42 +279,89 @@ class EtiquetaPDF(QLabel):
     # Doble clic sobre la pagina (DISENO_SELECCIONAR_OBJETOS.md, Tarea 3)
     doble_clic = Signal(int, QRect)
 
-    def __init__(self, numero_pagina: int):
+    def __init__(self, numero_pagina: int, editor: "EditorPDF | None" = None):
         super().__init__()
         self.numero_pagina = numero_pagina
+        # La ventana que atiende el arrastre de objetos (Tarea 4): con
+        # ella la etiqueta pregunta en que zona esta el raton y le pasa
+        # los movimientos. None solo si la etiqueta se crea sin ventana
+        # (en el programa siempre se crea con una).
+        self.editor = editor
         self.setAlignment(Qt.AlignTop | Qt.AlignLeft)
         self.punto_inicio = None
         self.ctrl_pulsado = False  # si el arrastre/clic empezo con Ctrl
+        self.arrastando = False    # si el raton esta moviendo la seleccion (Tarea 4)
         self.rubber_band = QRubberBand(QRubberBand.Rectangle, self)
         self.pixmap_limpio = None  # se llena cada vez que se dibuja la pagina normalmente
+        # Movimientos del raton SIN boton: hace falta para cambiar el
+        # cursor al pasar sobre las asas y sobre la seleccion (Tarea 4).
+        self.setMouseTracking(True)
 
     def mousePressEvent(self, evento):
         self.punto_inicio = evento.position().toPoint()
         self.ctrl_pulsado = bool(
             evento.modifiers() & Qt.KeyboardModifier.ControlModifier
         )
+        # Tarea 4: si el clic cayo sobre un asa o DENTRO de un objeto
+        # seleccionado, empieza el arrastre de objetos y NO se dibuja el
+        # recuadro de seleccion. Con Ctrl nunca: Ctrl + clic y
+        # Ctrl + arrastrar siguen significando lo de la Tarea 3.
+        if not self.ctrl_pulsado and self.editor is not None:
+            if self.editor.iniciar_arrastre(self.numero_pagina, self.punto_inicio):
+                self.arrastando = True
+                return
         self.rubber_band.setGeometry(QRect(self.punto_inicio, QSize()))
         self.rubber_band.show()
 
     def mouseMoveEvent(self, evento):
-        if self.punto_inicio is not None:
-            rect = QRect(self.punto_inicio, evento.position().toPoint()).normalized()
-            self.rubber_band.setGeometry(rect)
+        punto = evento.position().toPoint()
+        if self.punto_inicio is None:
+            # Sin boton presionado: solo cambia el cursor (Tarea 4)
+            self._actualizar_cursor(punto)
+            return
+        if self.arrastando:
+            # Tarea 4: mientras se arrastra solo se dibuja el contorno
+            # nuevo (la pagina se redibuja recien al soltar)
+            if self.editor is not None:
+                self.editor.actualizar_arrastre(self.numero_pagina, punto)
+            return
+        rect = QRect(self.punto_inicio, punto).normalized()
+        self.rubber_band.setGeometry(rect)
 
     def mouseReleaseEvent(self, evento):
-        if self.punto_inicio is not None:
-            rect = QRect(self.punto_inicio, evento.position().toPoint()).normalized()
-            self.rubber_band.hide()
-            self.punto_inicio = None
-            ctrl_pulsado = self.ctrl_pulsado
-            self.ctrl_pulsado = False
-            # Ya no exigimos un tamano minimo: un simple CLIC (sin arrastrar)
-            # tambien cuenta, para poder dar clic directo sobre un recuadro
-            # de texto ya detectado, sin tener que arrastrar nada.
-            if ctrl_pulsado:
-                self.seleccion_con_ctrl.emit(self.numero_pagina, rect)
+        if self.punto_inicio is None:
+            return
+        punto = evento.position().toPoint()
+        rect = QRect(self.punto_inicio, punto).normalized()
+        self.rubber_band.hide()
+        inicio = self.punto_inicio
+        arrastando = self.arrastando
+        ctrl_pulsado = self.ctrl_pulsado
+        self.punto_inicio = None
+        self.ctrl_pulsado = False
+        self.arrastando = False
+
+        if arrastando and self.editor is not None:
+            dx = punto.x() - inicio.x()
+            dy = punto.y() - inicio.y()
+            if (
+                abs(dx) < UMBRAL_CLIC_PIXELES
+                and abs(dy) < UMBRAL_CLIC_PIXELES
+            ):
+                # Tarea 4: un arrastre menor a 3 pixeles cuenta como CLIC
+                # y no mueve nada; el clic de abajo hace lo de siempre.
+                self.editor.cancelar_arrastre()
             else:
-                self.seleccion_lista.emit(self.numero_pagina, rect)
+                self.editor.terminar_arrastre(self.numero_pagina, punto)
+                return
+
+        # Ya no exigimos un tamano minimo: un simple CLIC (sin arrastrar)
+        # tambien cuenta, para poder dar clic directo sobre un recuadro
+        # de texto ya detectado, sin tener que arrastrar nada.
+        if ctrl_pulsado:
+            self.seleccion_con_ctrl.emit(self.numero_pagina, rect)
+        else:
+            self.seleccion_lista.emit(self.numero_pagina, rect)
 
     def mouseDoubleClickEvent(self, evento):
         # El doble clic llega entre la segunda pulsacion y su liberacion:
@@ -321,8 +370,45 @@ class EtiquetaPDF(QLabel):
         self.rubber_band.hide()
         self.punto_inicio = None
         self.ctrl_pulsado = False
+        if self.arrastando:
+            self.arrastando = False
+            if self.editor is not None:
+                self.editor.cancelar_arrastre()
         punto = evento.position().toPoint()
         self.doble_clic.emit(self.numero_pagina, QRect(punto, QSize()))
+
+    def _actualizar_cursor(self, punto):
+        """Tarea 4: cursor de mover o de redimensionar al pasar por encima.
+
+        Pregunta en que zona esta el punto (asa, dentro de la seleccion
+        o en otro lado) y pone la flecha que corresponde; si no hay
+        zona, vuelve a la flecha normal.
+        """
+        if self.editor is None:
+            return
+        zona = self.editor.zona_de_arrastre(self.numero_pagina, punto)
+        if zona is None:
+            if self.cursor().shape() != Qt.CursorShape.ArrowCursor:
+                self.unsetCursor()
+            return
+        modo, asa = zona
+        if modo == "mover" or asa is None:
+            self.setCursor(Qt.CursorShape.SizeAllCursor)
+            return
+        # Flechas de redimensionar: diagonales en las esquinas,
+        # horizontales en los lados izquierdo/derecho y verticales
+        # en los lados norte/sur.
+        cursores = {
+            "ni": Qt.CursorShape.SizeFDiagCursor,
+            "n": Qt.CursorShape.SizeVerCursor,
+            "nd": Qt.CursorShape.SizeBDiagCursor,
+            "d": Qt.CursorShape.SizeHorCursor,
+            "sd": Qt.CursorShape.SizeBDiagCursor,
+            "s": Qt.CursorShape.SizeVerCursor,
+            "si": Qt.CursorShape.SizeFDiagCursor,
+            "i": Qt.CursorShape.SizeHorCursor,
+        }
+        self.setCursor(cursores.get(asa, Qt.CursorShape.ArrowCursor))
 
 
 # =========================================================================
@@ -389,6 +475,12 @@ class EditorPDF(QMainWindow):
         # {"pagina": int, "objetos": [diccionarios de objetos.py]} con
         # objetos de UNA sola pagina (al seleccionar en otra se vacia).
         self.seleccion = None
+
+        # Arrastre del raton sobre la seleccion (Tarea 4): None, o
+        # {"pagina", "modo" ("mover" | "redimensionar"), "asa",
+        # "inicio" (QPoint en pixeles), "base" (QPixmap sin la
+        # seleccion, para pintar solo el contorno nuevo)}.
+        self.arrastre = None
 
         self.setWindowTitle("Mi Adobe PDF")
         self.resize(1100, 850)
@@ -958,7 +1050,7 @@ class EditorPDF(QMainWindow):
                 )
                 pixmap_qt = QPixmap.fromImage(imagen_qt)
 
-                etiqueta = EtiquetaPDF(numero)
+                etiqueta = EtiquetaPDF(numero, self)
                 etiqueta.setPixmap(pixmap_qt)
                 etiqueta.pixmap_limpio = pixmap_qt
                 etiqueta.setFixedSize(pixmap_qt.size())
@@ -1214,16 +1306,18 @@ class EditorPDF(QMainWindow):
 
         rect_pdf = self._rect_pdf_de_pixeles(rect_pixeles)
         pagina = self.documento[numero_pagina]
-        objetos_pagina = objetos.listar_objetos(pagina)
 
         if (
             rect_pixeles.width() < UMBRAL_CLIC_PIXELES
             and rect_pixeles.height() < UMBRAL_CLIC_PIXELES
         ):
             # Ctrl + clic: agrega UN objeto a la seleccion o lo quita
-            # si ya estaba.
+            # si ya estaba. Sigue tomando solo las formas de 15 pt o
+            # mas: el clic no toma las figuras chicas (Tarea 4b).
             punto = rect_pdf.tl + (rect_pdf.br - rect_pdf.tl) * 0.5
-            objeto = objetos.objeto_en_punto(objetos_pagina, punto)
+            objeto = objetos.objeto_en_punto(
+                objetos.listar_objetos(pagina), punto
+            )
             if objeto is None:
                 return  # sin objeto debajo: la seleccion no cambia
             self.alterar_seleccion(numero_pagina, objeto)
@@ -1231,7 +1325,14 @@ class EditorPDF(QMainWindow):
 
         # Ctrl + arrastrar: la seleccion pasa a ser los objetos que
         # quedan COMPLETAMENTE dentro del recuadro (si no queda ninguno,
-        # se queda sin seleccion).
+        # se queda sin seleccion). Ademas de las formas grandes entran
+        # las FIGURAS CHICAS de cualquier tamano (con
+        # tamano_minimo=0 `listar_formas` no filtra): no tienen
+        # recuadro naranja, pero si contorno punteado y se pueden borrar
+        # con Supr (Tarea 4b).
+        objetos_pagina = objetos.listar_imagenes(pagina) + (
+            objetos.listar_formas(pagina, tamano_minimo=0)
+        )
         nuevos = objetos.objetos_dentro(objetos_pagina, rect_pdf)
         self.seleccion = (
             {"pagina": numero_pagina, "objetos": nuevos} if nuevos else None
@@ -1345,7 +1446,10 @@ class EditorPDF(QMainWindow):
         de registrar nada se avisa si borrar una forma se llevaria los
         dibujos que estan completamente dentro de ella, o si una imagen
         tiene otra encimada; si el usuario dice que no en CUALQUIERA de
-        los avisos, no se borra nada.
+        los avisos, no se borra nada. Esos avisos viven en
+        `_confirmar_antes_de_modificar` (el mismo que usa
+        `terminar_arrastre`): ahi esta tambien la correccion de la
+        errata "perdara" -> "perdera" (Tarea 4b).
         """
         if (
             self.documento is None
@@ -1359,30 +1463,10 @@ class EditorPDF(QMainWindow):
             return
 
         # --- Avisos ANTES de registrar nada (reglas del diseno) ---
-        pagina = self.documento[numero_pagina]
-        for objeto in objetos_seleccion:
-            if objeto["tipo"] == "forma":
-                afectados = objetos.dibujos_afectados(pagina, objeto)
-                if afectados > 0:
-                    respuesta = QMessageBox.question(
-                        self,
-                        "Tambien se borraran otros dibujos",
-                        f"Se borraran {afectados} dibujos que estan dentro "
-                        "de esta forma. ¿Continuar?",
-                    )
-                    if respuesta != QMessageBox.StandardButton.Yes:
-                        return
-            else:
-                encimadas = objetos.imagenes_encimadas(pagina, objeto)
-                if encimadas > 0:
-                    respuesta = QMessageBox.question(
-                        self,
-                        "Otra imagen se encima con esta",
-                        "Otra imagen se encima con esta y perdara la parte "
-                        "encimada. ¿Continuar?",
-                    )
-                    if respuesta != QMessageBox.StandardButton.Yes:
-                        return
+        if not self._confirmar_antes_de_modificar(
+            self.documento[numero_pagina], objetos_seleccion
+        ):
+            return
 
         # Un solo paso de Deshacer para toda la seleccion.
         if len(objetos_seleccion) == 1:
@@ -1425,6 +1509,316 @@ class EditorPDF(QMainWindow):
         self.seleccion = None
         self.refrescar_recuadros_pagina(numero_pagina)
 
+    # ---------------------------------------------------------------
+    # MOVER Y REDIMENSIONAR CON EL RATON (DISENO_SELECCIONAR_OBJETOS.md,
+    # Tarea 4): arrastrar desde DENTRO de la seleccion la mueve, jalar
+    # un asa (cuadrito) la redimensiona, el cursor avisa en que zona
+    # esta el raton y mientras se arrastra solo se pinta el contorno
+    # nuevo. Toda la politica vive aqui; la EtiquetaPDF solo pregunta
+    # la zona y reenvia los eventos del raton.
+    # ---------------------------------------------------------------
+
+    def _rect_pixeles_de_bbox(self, bbox):
+        """`bbox` de PDF convertido a rectangulo en pixeles del visor."""
+        return QRect(
+            int(bbox.x0 * self.zoom), int(bbox.y0 * self.zoom),
+            int(bbox.width * self.zoom), int(bbox.height * self.zoom),
+        )
+
+    def _rect_seleccion_pixeles(self, numero_pagina):
+        """Rectangulo (pixeles) que envuelve TODA la seleccion de esa pagina.
+
+        Devuelve `None` si no hay seleccion o si es de otra pagina.
+        """
+        if self.seleccion is None or self.seleccion["pagina"] != numero_pagina:
+            return None
+        rects = [
+            self._rect_pixeles_de_bbox(objeto["bbox"])
+            for objeto in self.seleccion["objetos"]
+        ]
+        if not rects:
+            return None
+        envolvente = QRect(rects[0])
+        for rect in rects[1:]:
+            envolvente = envolvente.united(rect)
+        return envolvente
+
+    def _seleccion_movible(self):
+        """True si TODOS los objetos seleccionados se pueden mover (Tarea 4)."""
+        if self.seleccion is None or not self.seleccion["objetos"]:
+            return False
+        return all(objeto.get("movible") for objeto in self.seleccion["objetos"])
+
+    def zona_de_arrastre(self, numero_pagina, punto):
+        """En que zona del raton esta `punto` (pixeles) de ESA pagina.
+
+        Devuelve:
+        - `("asa", nombre)` si cayo sobre un cuadrito de redimensionar
+          (solo hay asas con UN unico objeto movible seleccionado);
+        - `("mover", None)` si cayo DENTRO de la seleccion;
+        - `None` en cualquier otro caso (sin seleccion, otra
+          herramienta, edicion de texto en linea abierta, accion
+          pendiente, otra pagina...): ahi no se arrastra nada.
+
+        Es barato: solo lee la seleccion y el zoom, sin tocar el PDF.
+        """
+        if (
+            self.documento is None
+            or self.arrastre is not None
+            or self.editor_texto_inline is not None
+            or self.accion_pendiente_por_clic is not None
+            or self.combo_herramienta.currentText()
+            != "Editar contenido (texto e imagenes)"
+            or self.seleccion is None
+            or self.seleccion["pagina"] != numero_pagina
+            or not self.seleccion["objetos"]
+        ):
+            return None
+        rect = self._rect_seleccion_pixeles(numero_pagina)
+        if rect is None:
+            return None
+        # Primero las ASAS: cada cuadrito esta centrado en el contorno,
+        # o sea que la mitad de afuera queda FUERA del rect de la
+        # seleccion y hay que mirarla antes de exigir estar dentro.
+        # Solo hay asas DIBUJADAS con un unico objeto movible (igual
+        # que en dibujar_seleccion), asi que solo ahi se detectan.
+        objetos_seleccion = self.seleccion["objetos"]
+        if len(objetos_seleccion) == 1 and objetos_seleccion[0].get("movible"):
+            for nombre, rect_asa in self._rects_de_asas(rect).items():
+                if rect_asa.contains(punto):
+                    return ("asa", nombre)
+        # Se engorda 1 px por lado: los bordes derecho e inferior de
+        # QRect quedan fuera de contains() y el raton cae ahi seguido.
+        if not rect.adjusted(-1, -1, 1, 1).contains(punto):
+            return None
+        return ("mover", None)
+
+    def iniciar_arrastre(self, numero_pagina, punto):
+        """El raton bajo el boton sobre la seleccion: ¿empieza un arrastre?
+
+        Devuelve True si hay un arrastre que atender (la EtiquetaPDF no
+        dibuja entonces el recuadro de seleccion). Si no hay seleccion
+        en ese punto o la herramienta no corresponde, devuelve False y
+        el clic sigue haciendo lo de siempre (Tarea 3). Se puede
+        iniciar aunque la seleccion no sea movible: al soltar se avisa
+        en la barra de estado y no se toca el documento.
+        """
+        zona = self.zona_de_arrastre(numero_pagina, punto)
+        if zona is None:
+            return False
+        _, asa = zona
+        # Copia de la pagina con los recuadros y SIN la seleccion: es la
+        # base de la vista previa, para pintar solo el contorno nuevo
+        # sin volver a renderizar el PDF en cada movimiento.
+        self.arrastre = {
+            "pagina": numero_pagina,
+            "modo": "redimensionar" if asa is not None else "mover",
+            "asa": asa,
+            "inicio": QPoint(punto),
+            "base": self._pixmap_de_cajas(numero_pagina),
+        }
+        return True
+
+    def _rects_de_arrastre_pdf(self, punto):
+        """Como quedarian los objetos seleccionados al soltar en `punto`.
+
+        Devuelve una lista de rectangulos en PUNTOS DE PDF (uno por
+        objeto seleccionado, en el mismo orden) o `None` si no hay
+        arrastre valido o la seleccion no es movible.
+        """
+        if (
+            self.arrastre is None
+            or self.seleccion is None
+            or not self._seleccion_movible()
+        ):
+            return None
+        dx = (punto.x() - self.arrastre["inicio"].x()) / self.zoom
+        dy = (punto.y() - self.arrastre["inicio"].y()) / self.zoom
+        try:
+            if self.arrastre["modo"] == "redimensionar":
+                # Solo hay asas con un unico objeto movible (Tarea 4).
+                objeto = self.seleccion["objetos"][0]
+                return [
+                    objetos.rect_por_asa(
+                        fitz.Rect(objeto["bbox"]), self.arrastre["asa"], dx, dy
+                    )
+                ]
+            rects = []
+            for objeto in self.seleccion["objetos"]:
+                bbox = fitz.Rect(objeto["bbox"])
+                rects.append(
+                    fitz.Rect(bbox.x0 + dx, bbox.y0 + dy, bbox.x1 + dx, bbox.y1 + dy)
+                )
+            return rects
+        except ValueError:
+            return None
+
+    def actualizar_arrastre(self, numero_pagina, punto):
+        """Vista previa mientras se arrastra (Tarea 4).
+
+        Dibuja SOLO el contorno nuevo de la seleccion en su posicion
+        provisoria: se parte de la copia guardada al empezar (pagina +
+        recuadros, sin seleccion) y se pintan los rectangulos punteados
+        encima. Si la seleccion no es movible o no hay copia, no hace
+        nada (el documento nunca se toca hasta soltar).
+        """
+        if self.arrastre is None or self.arrastre["pagina"] != numero_pagina:
+            return
+        base = self.arrastre["base"]
+        etiqueta = self.etiquetas_paginas[numero_pagina]
+        if base is None or etiqueta is None:
+            return
+        rects_pdf = self._rects_de_arrastre_pdf(punto)
+        if rects_pdf is None:
+            return
+        resultado = QPixmap(base)
+        pintor = QPainter(resultado)
+        lapiz = QPen(QColor(0, 0, 0))
+        lapiz.setStyle(Qt.PenStyle.DashLine)
+        lapiz.setWidth(2)
+        pintor.setPen(lapiz)
+        for rect_pdf in rects_pdf:
+            pintor.drawRect(self._rect_pixeles_de_bbox(rect_pdf))
+        pintor.end()
+        etiqueta.setPixmap(resultado)
+
+    def terminar_arrastre(self, numero_pagina, punto):
+        """Suelta el raton con un arrastre valido: aplica el cambio (Tarea 4).
+
+        UN solo paso de Deshacer para toda la seleccion. Si algun
+        objeto no es movible no se toca el documento y se avisa en la
+        barra de estado; si el usuario rechaza un aviso previo, tampoco
+        (y la copia registrada nunca llega a contar).
+        """
+        arrastre = self.arrastre
+        if arrastre is None or arrastre["pagina"] != numero_pagina:
+            return
+        # Se calcula ANTES de limpiar el estado, porque
+        # _rects_de_arrastre_pdf lee self.arrastre.
+        rects_finales = self._rects_de_arrastre_pdf(punto)
+        self.arrastre = None
+        if self.documento is None or self.seleccion is None:
+            return
+
+        # Vuelve la vista a la seleccion de siempre (se habia pintado
+        # la vista previa con el contorno en la posicion provisoria).
+        self.refrescar_recuadros_pagina(numero_pagina)
+
+        if not self._seleccion_movible():
+            self.statusBar().showMessage(
+                "Esta seleccion tiene objetos que no se pueden mover "
+                "(formas que no son rectangulos simples o imagenes "
+                "giradas): no se movio nada.",
+                5000,
+            )
+            return
+
+        if rects_finales is None:
+            # No se pudo calcular el rectangulo final (por ejemplo, una
+            # forma sin tamano): no se toca el documento.
+            return
+
+        objetos_seleccion = list(self.seleccion["objetos"])
+        # --- Avisos ANTES de registrar nada: los MISMOS que al borrar
+        # (viven en _confirmar_antes_de_modificar, sin copias) ---
+        if not self._confirmar_antes_de_modificar(
+            self.documento[numero_pagina], objetos_seleccion
+        ):
+            return
+
+        if arrastre["modo"] == "redimensionar":
+            descripcion = f"Cambiar tamano de {objetos_seleccion[0]['tipo']}"
+        elif len(objetos_seleccion) == 1:
+            descripcion = f"Mover {objetos_seleccion[0]['tipo']}"
+        else:
+            descripcion = f"Mover {len(objetos_seleccion)} objetos"
+        self.registrar_cambio(descripcion)
+        try:
+            # Tarea 4b: UN solo movimiento para toda la seleccion
+            # (primero se borran todos, despues se colocan todos; ver
+            # objetos.mover_objetos y la trampa 3 del diseno).
+            planes = list(zip(objetos_seleccion, rects_finales))
+            objetos.mover_objetos(self.documento, numero_pagina, planes)
+            # Trampa 4: el rectangulo PEDIDO no es el real (difiere
+            # fracciones de punto). Primero se anota el pedido y
+            # despues se refina con `bbox_real` de la pagina pedida de
+            # nuevo, para que el contorno punteado y el SIGUIENTE
+            # movimiento usen la posicion REAL (no la pedida).
+            for objeto, rect_nuevo in planes:
+                objeto["bbox"] = fitz.Rect(rect_nuevo)
+            pagina_nueva = self.documento[numero_pagina]
+            for objeto in objetos_seleccion:
+                objeto["bbox"] = objetos.bbox_real(pagina_nueva, objeto)
+        except Exception as error:
+            # fallo DESPUES de tocar el PDF: se revierte el documento
+            # completo y el cambio fallido no queda ni para deshacer
+            self._revertir_cambio_fallido()
+            QMessageBox.critical(self, "No se pudo mover", str(error))
+            return
+
+        self.redibujar_pagina_individual(numero_pagina)
+        self.refrescar_recuadros_pagina(numero_pagina)
+        if len(objetos_seleccion) == 1:
+            self.statusBar().showMessage(
+                f"Se movio 1 {objetos_seleccion[0]['tipo']}", 5000
+            )
+        else:
+            self.statusBar().showMessage(
+                f"Se movieron {len(objetos_seleccion)} objetos", 5000
+            )
+
+    def cancelar_arrastre(self):
+        """Descarta el arrastre en curso sin tocar el documento (Tarea 4).
+
+        Se usa cuando el arrastre fue menor a 3 pixeles (cuenta como
+        clic) o cuando llega un doble clic en medio del arrastre.
+        """
+        if self.arrastre is None:
+            return
+        numero_pagina = self.arrastre["pagina"]
+        self.arrastre = None
+        # Se repinta la pagina con su seleccion de siempre, porque la
+        # vista previa dejo el contorno pintado en la posicion
+        # provisoria.
+        self.refrescar_recuadros_pagina(numero_pagina)
+
+    def _confirmar_antes_de_modificar(self, pagina, objetos_seleccion):
+        """Avisos que aparecen ANTES de borrar o mover (Tareas 3 y 4).
+
+        Por cada forma seleccionada avisa si el cambio se llevaria los
+        dibujos que estan dentro de ella, y por cada imagen si tiene
+        otra encimada. Devuelve False si el usuario dice que no en
+        CUALQUIERA de los avisos: ahi no se toca el documento.
+
+        Es el UNICO lugar con estos avisos: lo usan `borrar_seleccion`
+        (Supr) y `terminar_arrastre` (Tarea 4b, que dejo de tener su
+        propia copia).
+        """
+        for objeto in objetos_seleccion:
+            if objeto["tipo"] == "forma":
+                afectados = objetos.dibujos_afectados(pagina, objeto)
+                if afectados > 0:
+                    respuesta = QMessageBox.question(
+                        self,
+                        "Tambien se borraran otros dibujos",
+                        f"Se borraran {afectados} dibujos que estan dentro "
+                        "de esta forma. ¿Continuar?",
+                    )
+                    if respuesta != QMessageBox.StandardButton.Yes:
+                        return False
+            else:
+                encimadas = objetos.imagenes_encimadas(pagina, objeto)
+                if encimadas > 0:
+                    respuesta = QMessageBox.question(
+                        self,
+                        "Otra imagen se encima con esta",
+                        "Otra imagen se encima con esta y perdera la parte "
+                        "encimada. ¿Continuar?",
+                    )
+                    if respuesta != QMessageBox.StandardButton.Yes:
+                        return False
+        return True
+
     def redibujar_pagina_individual(self, numero_pagina):
         if self.documento is None:
             return
@@ -1445,6 +1839,28 @@ class EditorPDF(QMainWindow):
         except Exception as error:
             QMessageBox.warning(self, "No se pudo actualizar la vista", str(error))
 
+    def _pixmap_de_cajas(self, numero_pagina):
+        """COPIA de la pagina con solo los recuadros de colores (sin seleccion).
+
+        Devuelve `None` si la pagina no se puede repintar (pagina con
+        error al dibujarse o sin pixmap limpio). Lo usan
+        `refrescar_recuadros_pagina` y la vista previa del arrastre
+        (Tarea 4): mientras se arrastra se parte de aqui para pintar
+        SOLO el contorno nuevo, sin volver a renderizar el PDF.
+        """
+        if self.documento is None:
+            return None
+        etiqueta = self.etiquetas_paginas[numero_pagina]
+        if etiqueta is None or etiqueta.pixmap_limpio is None:
+            return None
+        pagina = self.documento[numero_pagina]
+        parrafos = self.obtener_todos_los_parrafos(pagina)
+        imagenes = self.obtener_todas_las_imagenes(pagina)
+        formas = self.obtener_formas_de_color(pagina)
+        return self.dibujar_cajas_de_texto(
+            etiqueta.pixmap_limpio, parrafos, imagenes, formas
+        )
+
     def refrescar_recuadros_pagina(self, numero_pagina):
         """Vuelve a dibujar los recuadros de texto/imagen/forma de ESA pagina.
 
@@ -1456,15 +1872,9 @@ class EditorPDF(QMainWindow):
         if self.combo_herramienta.currentText() != "Editar contenido (texto e imagenes)":
             return
         etiqueta = self.etiquetas_paginas[numero_pagina]
-        if etiqueta is None or etiqueta.pixmap_limpio is None:
+        pixmap = self._pixmap_de_cajas(numero_pagina)
+        if etiqueta is None or pixmap is None:
             return
-        pagina = self.documento[numero_pagina]
-        parrafos = self.obtener_todos_los_parrafos(pagina)
-        imagenes = self.obtener_todas_las_imagenes(pagina)
-        formas = self.obtener_formas_de_color(pagina)
-        pixmap = self.dibujar_cajas_de_texto(
-            etiqueta.pixmap_limpio, parrafos, imagenes, formas
-        )
         # La seleccion se dibuja encima de los recuadros (Tarea 3)
         etiqueta.setPixmap(self.dibujar_seleccion(pixmap, numero_pagina))
 
@@ -1801,17 +2211,43 @@ class EditorPDF(QMainWindow):
         return resultado
 
     @staticmethod
+    def _rects_de_asas(rect):
+        """Los 8 rectangulos de 8x8 pixeles de las asas, con su nombre.
+
+        Esquinas ("ni", "nd", "sd", "si") y lados ("n", "d", "s", "i"),
+        cada uno centrado en su punto del contorno; el centro del
+        rectangulo no es un asa. El mismo metodo sirve para DIBUJAR los
+        cuadritos y para saber en que asa cayo el raton (Tarea 4), asi
+        las dos cosas nunca se desincronizan.
+        """
+        x_izq = rect.left()
+        x_med = rect.left() + rect.width() // 2
+        x_der = rect.left() + rect.width()
+        y_arr = rect.top()
+        y_med = rect.top() + rect.height() // 2
+        y_aba = rect.top() + rect.height()
+        puntos = {
+            "ni": (x_izq, y_arr),
+            "n": (x_med, y_arr),
+            "nd": (x_der, y_arr),
+            "i": (x_izq, y_med),
+            "d": (x_der, y_med),
+            "si": (x_izq, y_aba),
+            "s": (x_med, y_aba),
+            "sd": (x_der, y_aba),
+        }
+        return {
+            nombre: QRect(x - 4, y - 4, 8, 8)
+            for nombre, (x, y) in puntos.items()
+        }
+
+    @staticmethod
     def _dibujar_asas(pintor, rect):
         """Los 8 cuadritos de 8x8 pixeles centrados en esquinas y lados."""
         pintor.setPen(QPen(QColor(0, 0, 0)))
         pintor.setBrush(QColor(255, 255, 255))
-        xs = (rect.left(), rect.left() + rect.width() // 2, rect.left() + rect.width())
-        ys = (rect.top(), rect.top() + rect.height() // 2, rect.top() + rect.height())
-        for x in xs:
-            for y in ys:
-                if x == xs[1] and y == ys[1]:
-                    continue  # el centro del rectangulo no es un asa
-                pintor.drawRect(QRect(x - 4, y - 4, 8, 8))
+        for rect_asa in EditorPDF._rects_de_asas(rect).values():
+            pintor.drawRect(rect_asa)
 
     def alternar_cajas_de_texto(self, activar):
         """
@@ -1838,6 +2274,9 @@ class EditorPDF(QMainWindow):
                 # La seleccion (si es de ESTA pagina) se dibuja encima
                 etiqueta.setPixmap(self.dibujar_seleccion(pixmap, numero))
             else:
+                # Se apaga tambien el cursor de mover/redimensionar
+                # (Tarea 4) que la etiqueta pudo haber dejado puesto.
+                etiqueta.unsetCursor()
                 etiqueta.setPixmap(etiqueta.pixmap_limpio)
 
     def muestrear_color_de_fondo(self, pagina, bbox):
