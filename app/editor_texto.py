@@ -21,9 +21,10 @@ Qt.Key.Key_Escape o QFont.Weight.Bold) para que pyright no reporte
 errores por enums cortos.
 """
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor, QFont, QTextCharFormat
+from PySide6.QtCore import QEvent, QLocale, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QDoubleValidator, QFont, QTextCharFormat
 from PySide6.QtWidgets import (
+    QApplication,
     QComboBox,
     QColorDialog,
     QFrame,
@@ -138,6 +139,21 @@ def calcular_altura_editor(altura_contenido, altura_minima, altura_maxima):
     return max(altura_minima, min(altura_contenido, altura_maxima))
 
 
+class _ValidadorTamano(QDoubleValidator):
+    """Validador del campo de tamano: del 4 al 400 con un decimal.
+
+    Ademas del punto decimal admite la COMA, porque en los paises de
+    habla hispana se teclea "13,5": 13,5 y 13.5 deben valer lo mismo.
+    Antes de validar se cambia la coma por punto; el texto que
+    validate() devuelve reemplaza al del QLineEdit (PySide6 pasa el
+    texto por referencia), asi que al teclear la coma el campo queda
+    normalizado en "13.5" y Qt sigue viendo un numero valido.
+    """
+
+    def validate(self, texto, posicion):
+        return super().validate(texto.replace(",", "."), posicion)
+
+
 class BarraFormato(QToolBar):
     """Barra con los controles de formato del editor de texto inline.
 
@@ -151,7 +167,10 @@ class BarraFormato(QToolBar):
     Los tamanos del selector son PUNTOS PDF (como los que recibe el
     PDF); `zoom` y `dpi_logica` son los del visor, y se usan para
     convertirlos al tamano de letra que el editor Qt necesita (ver
-    tamano_pdf_a_editor). Senales: `aceptar` y `cancelar`.
+    tamano_pdf_a_editor). El selector de tamano es editable y admite
+    cualquier valor entre 4 y 400 con un decimal, con punto o coma
+    decimal (13.5 y 13,5 valen lo mismo), ademas de la lista
+    TAMANOS. Senales: `aceptar` y `cancelar`.
     """
 
     aceptar = Signal()
@@ -172,12 +191,41 @@ class BarraFormato(QToolBar):
         self.combo_tipografia.currentTextChanged.connect(self.aplicar_tipografia)
         self.addWidget(self.combo_tipografia)
 
-        # Selector de tamano
+        # Selector de tamano: EDITABLE, para escribir cualquier tamano
+        # (la lista TAMANOS solo sugiere los tipicos). El valor escrito
+        # se aplica SOLO con Enter o al salir del campo (editingFinished
+        # del lineEdit), y el elegido de la lista con activated; nunca
+        # con currentTextChanged, para que al escribir "40" no se
+        # aplique "4" de paso. El filtro de eventos instalado abajo
+        # selecciona el texto al entrar al campo (como en Word) y
+        # restaura el tamano mostrado al salir con texto invalido.
         self.combo_tamano = QComboBox()
         for tamano in TAMANOS:
             self.combo_tamano.addItem(str(tamano))
         self.combo_tamano.setCurrentIndex(TAMANOS.index(11))
-        self.combo_tamano.currentTextChanged.connect(self.aplicar_tamano)
+        self.combo_tamano.setEditable(True)
+        validador = _ValidadorTamano(4.0, 400.0, 1, self.combo_tamano)
+        # Locale C: el punto decimal no depende del idioma del
+        # sistema; la coma la admite el propio _ValidadorTamano.
+        validador.setLocale(QLocale.c())
+        self.combo_tamano.setValidator(validador)
+        # Ultimo tamano mostrado en el combo: si lo escrito esta vacio
+        # o es invalido, el combo vuelve a mostrarlo.
+        self._tamano_mostrado = self.combo_tamano.currentText()
+        # El editingFinished viene del lineEdit del combo (que
+        # setEditable(True) crea); el assert es para pyright, que lo
+        # ve como opcional.
+        linea_tamano = self.combo_tamano.lineEdit()
+        assert linea_tamano is not None
+        self._linea_tamano = linea_tamano
+        linea_tamano.editingFinished.connect(self.aplicar_tamano_escrito)
+        # El filtro se instala en DOS widgets: el lineEdit recibe los
+        # clics, pero el lineEdit del combo tiene al combo como
+        # focusProxy, asi que los eventos de FOCO (FocusIn y FocusOut)
+        # los recibe el combo.
+        linea_tamano.installEventFilter(self)
+        self.combo_tamano.installEventFilter(self)
+        self.combo_tamano.activated.connect(self.aplicar_tamano_elegido)
         self.addWidget(self.combo_tamano)
 
         # Botones activables: Negrita (N), Cursiva (C) y Subrayado (S)
@@ -228,15 +276,110 @@ class BarraFormato(QToolBar):
         self.editor.mergeCurrentCharFormat(formato)
 
     def aplicar_tamano(self, texto):
-        """Aplica al editor el tamano elegido en la barra (puntos PDF)."""
-        if not texto:
+        """Aplica al editor el tamano dado en puntos PDF (a la seleccion).
+
+        El texto puede venir escrito a mano (senal editingFinished del
+        lineEdit) o elegido de la lista (senal activated). Texto vacio
+        o invalido: no aplica nada y el combo vuelve a mostrar el
+        tamano actual. Al aplicar, devuelve el foco al editor, que
+        conserva su seleccion.
+        """
+        tamano = self._tamano_valido(texto)
+        if tamano is None:
+            self.combo_tamano.setEditText(self._tamano_mostrado)
             return
-        tamano_editor = tamano_pdf_a_editor(
-            float(texto), self.zoom, self.dpi_logica
-        )
         formato = QTextCharFormat()
-        formato.setFontPointSize(tamano_editor)
+        formato.setFontPointSize(
+            tamano_pdf_a_editor(tamano, self.zoom, self.dpi_logica)
+        )
         self.editor.mergeCurrentCharFormat(formato)
+        self._mostrar_tamano(tamano)
+        # Si el editingFinished llego al abrirse la lista del combo, el
+        # foco se le deja a la lista: robarselo la cerraria y no se
+        # podria elegir un tamano del desplegable.
+        if QApplication.activePopupWidget() is None:
+            self.editor.setFocus()
+
+    def aplicar_tamano_escrito(self):
+        """Aplica al editor el tamano escrito en el combo (puntos PDF).
+
+        Senal editingFinished del lineEdit del combo: se dispara con
+        Enter y al salir del campo. No se usa currentTextChanged, con
+        la que escribir "40" aplicaria "4" de paso.
+        """
+        self.aplicar_tamano(self.combo_tamano.currentText())
+
+    def aplicar_tamano_elegido(self, indice):
+        """Aplica al editor el tamano elegido en la lista (puntos PDF).
+
+        Senal activated del combo: se dispara al elegir un item de la
+        lista; NO al programar el indice con setCurrentIndex, que solo
+        mueve la lista sin aplicar nada.
+        """
+        self.aplicar_tamano(self.combo_tamano.itemText(indice))
+        # Al llegar aqui la lista todavia puede ser el popup activo, y
+        # en ese caso aplicar_tamano deja el foco a la lista; el foco
+        # se le devuelve al editor a mano.
+        self.editor.setFocus()
+
+    def eventFilter(self, objeto, evento):
+        """Filtro de eventos del selector de tamano (lineEdit y combo).
+
+        Se instala en DOS widgets porque el lineEdit del combo tiene
+        al combo como focusProxy: los eventos de FOCO (FocusIn y
+        FocusOut) los recibe el combo y los del raton el lineEdit.
+
+        Al entrar al campo (foco por clic o por teclado, o el primer
+        clic del raton) se selecciona todo el texto, como en Word,
+        para que escribir "40" sobre "11" deje "40" y no "1140". El
+        selectAll va con QTimer.singleShot(0, ...) para que corra
+        despues de que Qt coloque el cursor: si se hace directo, Qt
+        lo deshace.
+
+        Al salir con el texto vacio o invalido Qt NO emite
+        editingFinished (el validador no lo acepta), asi que aqui el
+        combo vuelve a mostrar el tamano actual, _tamano_mostrado.
+        """
+        tipo = evento.type()
+        if tipo in (QEvent.Type.FocusIn, QEvent.Type.MouseButtonPress):
+            QTimer.singleShot(0, self._linea_tamano.selectAll)
+        elif tipo == QEvent.Type.FocusOut:
+            if self._tamano_valido(self.combo_tamano.currentText()) is None:
+                self.combo_tamano.setEditText(self._tamano_mostrado)
+        return super().eventFilter(objeto, evento)
+
+    def _tamano_valido(self, texto):
+        """Tamano en puntos PDF del texto, o None si esta vacio o mal.
+
+        La coma decimal vale lo mismo que el punto: "13,5" y "13.5"
+        dan 13.5.
+        """
+        if not texto:
+            return None
+        texto = texto.replace(",", ".")
+        try:
+            tamano = float(texto)
+        except ValueError:
+            return None
+        # El mismo rango que el QDoubleValidator del combo
+        if not 4.0 <= tamano <= 400.0:
+            return None
+        return tamano
+
+    def _mostrar_tamano(self, tamano_pdf):
+        """Escribe en el combo el tamano en puntos PDF, con un decimal.
+
+        El tamano real casi nunca esta en la lista TAMANOS, asi que se
+        muestra el valor exacto redondeado a un decimal y sin el ".0"
+        cuando es entero (48, no 48.0).
+        """
+        redondeado = round(tamano_pdf, 1)
+        if redondeado == int(redondeado):
+            texto = str(int(redondeado))
+        else:
+            texto = str(redondeado)
+        self._tamano_mostrado = texto
+        self.combo_tamano.setEditText(texto)
 
     def alternar_negrita(self, activo):
         """Pone o quita negrita en la seleccion del editor."""
@@ -307,11 +450,13 @@ class BarraFormato(QToolBar):
 
             tamano_editor = formato.fontPointSize()
             if tamano_editor:
-                # El combo muestra puntos PDF; el editor guarda puntos Qt
+                # El combo muestra puntos PDF; el editor guarda puntos
+                # Qt. Se escribe el tamano real (redondeado a un
+                # decimal), que casi nunca esta en la lista TAMANOS.
                 tamano_pdf = tamano_editor_a_pdf(
                     tamano_editor, self.zoom, self.dpi_logica
                 )
-                self.combo_tamano.setCurrentIndex(self._indice_de_tamano(tamano_pdf))
+                self._mostrar_tamano(tamano_pdf)
 
             self.boton_negrita.setChecked(
                 formato.fontWeight() >= int(QFont.Weight.Bold)
@@ -326,10 +471,6 @@ class BarraFormato(QToolBar):
         finally:
             for control, estado in zip(controles, estados):
                 control.blockSignals(estado)
-
-    def _indice_de_tamano(self, tamano):
-        """Indice del tamano de la lista mas cercano al valor dado."""
-        return min(range(len(TAMANOS)), key=lambda i: abs(TAMANOS[i] - tamano))
 
 
 # =========================================================================

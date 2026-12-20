@@ -2454,6 +2454,191 @@ Tarea 4c. No se subió ningún PDF de Tecnoled al repositorio.
 
 ---
 
+## Sesión 40 — 2026-12-07
+
+**Objetivo de la sesión:** Ajuste pequeño del editor de texto en línea,
+FUERA de `DISENO_SELECCIONAR_OBJETOS.md`: que el combo de tamaño de la
+`BarraFormato` deje escribir cualquier tamaño (por ejemplo 40 o 60) y no
+solo los de la lista `TAMANOS`, aplicándolo con Enter o al salir del
+campo, o al elegirlo de la lista.
+
+**Actividades realizadas:**
+1. **`app/editor_texto.py`:**
+   - **Imports (líneas 25 y 27–28):** `QDoubleValidator` (QtGui) y
+     `QApplication` (QtWidgets).
+   - **Selector de tamaño (`__init__`, líneas 178–202):** el combo quedó
+     editable (`setEditable(True)`, línea 188) con
+     `QDoubleValidator(4.0, 400.0, 1, ...)` (189–191); se guardó el
+     último tamaño mostrado en `_tamano_mostrado` (194) y cambiaron las
+     señales: `editingFinished` del `lineEdit` → `aplicar_tamano_escrito`
+     (198–200) y `activated` → `aplicar_tamano_elegido` (201). Se quitó
+     `currentTextChanged`, la que hacía que al escribir "40" se
+     aplicara "4" de paso.
+   - **`aplicar_tamano(texto)` (251–274):** valida el texto, aplica los
+     puntos PDF a la selección, lo muestra con `_mostrar_tamano` y
+     devuelve el foco al editor (270–274); si el texto está vacío o es
+     inválido no aplica nada y el combo vuelve a mostrar el tamaño
+     actual (261–263). El foco no se le roba a la lista cuando el
+     `editingFinished` llega al abrirse el desplegable.
+   - **`aplicar_tamano_escrito` (276–283)** y **`aplicar_tamano_elegido`
+     (285–295):** las dos entradas nuevas; la segunda devuelve el foco
+     al editor a mano, porque ahí la lista sigue siendo el popup activo.
+   - **`_tamano_valido` (297–307):** `float()` con el mismo rango que el
+     validador (4–400) y `None` si está vacío, no es número o está fuera
+     de rango. **`_mostrar_tamano` (310–323):** escribe el tamaño real
+     redondeado a un decimal con `setEditText` y sin ".0" si es entero.
+   - **`actualizar_desde_cursor` (368–400):** en vez de
+     `setCurrentIndex(self._indice_de_tamano(...))` (el más cercano de
+     la lista) ahora llama `_mostrar_tamano(tamano_pdf)` (línea 400) y
+     se borró el método `_indice_de_tamano`, que quedó sin usos.
+2. **`tests/test_editor_texto.py`:** imports de `pytest`, `QTest`,
+   `QVBoxLayout`/`QWidget` y `TAMANOS` (líneas 9, 12, 13 y 16); bloque
+   nuevo "TAMANO EDITABLE EN LA BARRA DE FORMATO" (líneas 173–303) con
+   `_ventanas_de_prueba` (179), el helper `_barra_con_seleccion` (182,
+   ventana mostrada y activada para que el foco funcione en offscreen,
+   igual que en `test_panel_formularios.py`), `_linea_de_tamano` (205,
+   el `lineEdit()` es opcional para pyright) y `_tamano_pdf_de` (216),
+   más 4 pruebas nuevas:
+   - `test_tamano_escrito_40_con_enter_se_aplica` (229): escribe "40"
+     con `QTest.keyClicks` y Enter (`QTest.keyClick`), comprueba 40
+     puntos PDF en la selección, que el foco vuelve al editor y que la
+     selección sigue intacta.
+   - `test_elegir_48_de_la_lista_se_aplica` (245): `setCurrentIndex`
+     solo mueve la lista (no aplica nada) y `activated.emit` aplica 48
+     puntos PDF; además `actualizar_desde_cursor` muestra "48" y no
+     "48.0".
+   - `test_tamano_escrito_invalido_no_cambia_nada` (267): "abc" y el
+     campo vacío (puestos a mano, porque el validador no deja escribir
+     "abc") no cambian el tamaño y el combo vuelve a mostrar "12".
+   - `test_actualizar_desde_cursor_muestra_un_tamano_fuera_de_la_lista`
+     (290): con 13.5 puntos PDF el combo muestra "13.5", aunque 13.5 no
+     está en `TAMANOS`.
+3. **`BITACORA.md`:** esta entrada (Sesión 40).
+
+**Resultado:** **pyright** → 40 errores, exactamente los mismos que antes
+de empezar (38 en `app/main.py` y 2 en `tests/test_deshacer.py`, ruidos
+conocidos); 0 errores nuevos y ninguno en `editor_texto.py` ni en
+`test_editor_texto.py`. **pytest** → 162/162 en verde (los 158
+anteriores + las 4 nuevas). No se hizo commit (Diego no lo pidió).
+
+**Pendiente:**
+- 👁️ **Validación visual de Diego** en un PDF: escribir 40 y Enter;
+  elegir 48 de la lista; y ver que al mover el cursor el combo muestre
+  el tamaño real con un decimal.
+- **Dos hallazgos de uso, NO corregidos por estar fuera del alcance**
+  (medidos en offscreen):
+  1. Qt solo emite `editingFinished` cuando el texto es válido: con
+     "abc", vacío o fuera de rango (4–400) no se emite ni al salir del
+     campo, así que el combo conserva lo escrito y el "vuelve a mostrar
+     el tamaño actual" solo corre cuando la señal llega (en la prueba
+     se emite a mano).
+  2. El `lineEdit` del combo no selecciona su contenido al recibir el
+     clic (comportamiento estándar de Qt): si el cuadro muestra "11" y
+     se teclea "40" encima queda "1140" (fuera de rango) y Enter no
+     hace nada. Solución típica: seleccionar todo al entrar al campo,
+     como Word. Pendiente de que Diego diga si lo quiere.
+
+---
+
+## Sesión 41 — 2026-12-07
+
+**Objetivo de la sesión:** Tres ajustes al combo de tamaño editable de
+`BarraFormato` (`app/editor_texto.py`), sin tocar nada más, cerrando
+los dos hallazgos que quedaron pendientes en la sesión 40: (1) al
+entrar al campo se selecciona todo su texto, como en Word; (2) al
+salir con texto vacío o inválido el combo vuelve a mostrar
+`_tamano_mostrado`; (3) el validador usa `QLocale.c()` y admite además
+la coma decimal (13,5 y 13.5 valen lo mismo). Con 4 pruebas offscreen
+nuevas en `tests/test_editor_texto.py`.
+
+**Actividades realizadas:**
+1. **`app/editor_texto.py`:**
+   - **Imports (línea 24):** `QEvent`, `QLocale` y `QTimer` (QtCore).
+   - **`_ValidadorTamano(QDoubleValidator)` (142–154):** subclase que
+     cambia "," por "." antes de delegar en `validate` (153–154).
+     Hallazgo medido en offscreen: con el validador en locale C puro,
+     "13,5" quedaba en estado *Intermediate* y al pulsar Enter Qt lo
+     reformateaba a "1.4e+02" (140) y lo aplicaba; con la normalización
+     el propio QLineEdit reescribe el texto a "13.5" al teclear la coma
+     (PySide6 le pasa el texto por referencia) y Enter aplica 13.5.
+   - **Selector de tamaño (`__init__`, 194–229):** el validador pasó a
+     ser `_ValidadorTamano` con `setLocale(QLocale.c())` (207–211), para
+     no depender del idioma del sistema; se guardó el `lineEdit` en
+     `self._linea_tamano` (220, el `assert` lo deja sin opcional para
+     pyright) y se instaló el filtro de eventos en DOS widgets:
+     `linea_tamano.installEventFilter(self)` (226) y
+     `self.combo_tamano.installEventFilter(self)` (227).
+   - **Hallazgo de mecanismo (por qué DOS widgets):** el `lineEdit` del
+     combo tiene al combo como `focusProxy`, así que **los eventos de
+     foco los recibe el combo, no el lineEdit** (verificado en
+     offscreen: `linea.setFocus()` enfoca al combo y el lineEdit jamás
+     ve `FocusIn`/`FocusOut`; solo ve los clics). El comportamiento
+     pedido es el mismo: foco por clic o por teclado → combo `FocusIn`;
+     primer clic del ratón → `MouseButtonPress` del lineEdit; salida →
+     `FocusOut` del combo.
+   - **`eventFilter(objeto, evento)` (325–349):** con `FocusIn` o
+     `MouseButtonPress` agenda `QTimer.singleShot(0,
+     self._linea_tamano.selectAll)` (344–345); el `singleShot(0, ...)`
+     es obligatorio porque si el `selectAll` se hace directo dentro del
+     evento Qt lo deshace al colocar el cursor (medido). Con `FocusOut`
+     (346–348), si `_tamano_valido(actual)` da `None` (vacío o
+     inválido), el combo vuelve a mostrar `_tamano_mostrado` con
+     `setEditText`.
+   - **`_tamano_valido(texto)` (351–367):** normaliza la coma antes de
+     convertir (`texto.replace(",", ".")`, línea 359), además del
+     `float()` y el rango 4–400 que ya tenía.
+   - **Docstrings:** `BarraFormato` (170–173) menciona que admite punto
+     o coma decimal; el comentario del combo (199–201) y el del filtro
+     explican las dos funciones del filtro.
+2. **`tests/test_editor_texto.py`:**
+   - **Helper `_barra_con_seleccion` (182–200):** se agregó
+     `QApplication.processEvents()` después de `setActiveWindow`
+     (línea 200). Hallazgo medido: la activación de la ventana llega
+     encolada en offscreen y si se procesa dentro de la prueba, Qt
+     devuelve el foco al editor y deselecciona el `lineEdit` (reproducido
+     con el par `test_actualizar_desde_cursor…` + la primera prueba
+     nueva); descargándola en el helper las pruebas de foco quedan
+     estables.
+   - **4 pruebas nuevas (310–382):**
+     - `test_tamano_selecciona_todo_al_entrar_al_campo` (311): con "11"
+       en el campo, `setFocus` + `processEvents` deja el texto
+       seleccionado (`hasSelectedText`/`selectedText`, porque
+       `QLineEdit` no tiene `hasSelection`) y el foco fuera del editor.
+     - `test_tamano_escrito_40_sobre_11_con_enter_se_aplica` (331):
+       teclea "40" encima de la selección, comprueba que quedó "40" y
+       no "1140", y Enter aplica 40 puntos PDF.
+     - `test_tamano_abc_al_salir_del_campo_vuelve_al_tamano_actual`
+       (348): con "abc" (puesto a mano) y `editor.setFocus()` como
+       salida, el combo vuelve a mostrar "12" y el tamaño no cambia.
+       Ojo: `linea.clearFocus()` no serviría, porque el foco real lo
+       tiene el combo.
+     - `test_tamano_con_coma_decimal_se_aplica` (370): teclea "13,5" y
+       Enter aplica 13.5; el combo muestra "13.5".
+3. **`BITACORA.md`:** esta entrada (Sesión 41).
+
+**Resultado:** **pyright** → 40 errores, exactamente los mismos que
+antes de empezar (38 en `app/main.py` y 2 en `tests/test_deshacer.py`,
+ruidos conocidos); 0 errores nuevos y ninguno en `editor_texto.py` ni
+en `test_editor_texto.py`. **pytest** → 166/166 en verde (los 162
+anteriores + las 4 nuevas). No se hizo commit (Diego no lo pidió).
+
+**Pendiente:**
+- 👁️ **Validación visual de Diego** en un PDF: hacer clic en el campo
+  de tamaño (o entrar con Tab) y ver que "11" queda seleccionado;
+  teclear 40 y Enter; borrar el campo y salir (Tab o clic en el
+  editor) para que vuelva al tamaño actual; y teclear 13,5 y Enter.
+- Detalle de comportamiento a confirmar: el clic del ratón re-selecciona
+  todo el texto **cada vez** que se pulsa sobre el campo (así lo pidió
+  la tarea: "FocusIn y el primer clic"); si Diego quiere poder colocar
+  el cursor a mitad del número, hay que limitar la selección al primer
+  clic.
+- Nuancia medida en offscreen: al salir con texto inválido el filtro
+  restaura el texto antes de que Qt evalúe el foco, así que Qt sí
+  emite `editingFinished` después y se re-aplica el tamaño actual (el
+  mismo valor, sin efecto visible).
+
+---
+
 <!-- Copia el bloque de abajo cada vez que trabajemos una nueva sesión -->
 <!--
 ## Sesión N — YYYY-MM-DD
