@@ -32,6 +32,14 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
   escribe con `insert_htmlbox`. La ventana "Editar cuadro de texto" fue eliminada
 - [x] Cambiar tamaño y color del texto (ahora desde la barra de formato, no en un diálogo)
 - [x] Bonus: también edita **imágenes** (reemplazar/eliminar) y **formas de color** (recuadros de colores: azul = texto, verde = imagen, naranja = forma)
+- [x] Seleccionar, mover, redimensionar y borrar imágenes y formas con el ratón (plan
+  `DISENO_SELECCIONAR_OBJETOS.md`, Tareas 1–5): clic selecciona, Ctrl + clic agrega
+  o quita, Ctrl + arrastrar selecciona con recuadro, arrastrar mueve, los 8
+  cuadritos cambian el tamaño, Supr borra, doble clic abre el menú de antes y Esc
+  quita la selección; cada cambio es un solo paso de Deshacer. También se corrigió
+  "Eliminar imagen", que borraba la imagen de todas las páginas donde se repetía
+- [ ] Siguiente: mover, redimensionar y borrar párrafos de texto igual que las
+  imágenes (plan `DISENO_MOVER_TEXTO.md`, diseñado, sin código todavía)
 - **Limitaciones conocidas de la edición de texto:**
   1. El texto no empuja a los párrafos de abajo; si no cabe en el espacio libre, el
      programa avisa y el usuario reduce la letra o divide el texto. Funciona mejor
@@ -41,6 +49,13 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
   3. Guardar, cerrar o cambiar el zoom con una edición abierta la descarta.
   4. La fuente original del PDF no se conserva; se usa una de las 5 tipografías de
      la lista (Arial, Times New Roman, Calibri, Verdana, Courier New).
+- **Limitaciones conocidas de seleccionar objetos:**
+  1. El texto encima de una forma no se mueve con ella.
+  2. Las formas que no son un rectángulo simple y las imágenes giradas solo se
+     seleccionan y se borran (no se mueven ni cambian de tamaño).
+  3. Borrar o mover una forma borra los dibujos que están completamente dentro
+     de ella (con aviso antes).
+  4. Una imagen encimada con otra pierde la franja encimada (con aviso antes).
 
 ## Fase 5 — Formularios ✅ (completada, partes 1 y 2)
 - [x] Detectar campos de formulario existentes y rellenarlos (plan `DISENO_FORMULARIOS.md`,

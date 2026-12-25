@@ -2718,6 +2718,48 @@ los mismos ruidos conocidos; 0 nuevos. No se tocó código de `app/`.
 
 ---
 
+## Sesión 44 — 2026-12-25
+
+**Objetivo de la sesión:** Retomar tras el `wsl --shutdown` (la sesión
+anterior se cortó con la Etapa 0 ya en GitHub, `6a14f40`), anotar la
+validación visual de la sesión 41 y hacer la Etapa 1: Tarea 5
+(documentación) de `DISENO_SELECCIONAR_OBJETOS.md`.
+
+**Actividades realizadas:**
+1. **Ventana en WSLg:** Diego abrió el editor en Windows con WSLg tras
+   el reinicio de WSL; la ventana ya se ve. Diego prefiere reiniciar WSL
+   a mano cuando vaya a usar el editor, así que **no** se cambia la tarea
+   programada `WSL al arrancar` ni se crea otra "al iniciar sesión".
+2. **✅ Validación visual de la sesión 41:** Diego confirmó a ojo que el
+   campo de tamaño de letra del editor de texto sí cambia el tamaño.
+3. **`app/main.py` (línea 927):** la ayuda de la barra de estado de
+   "Editar contenido" ahora explica los atajos: clic, Ctrl + clic,
+   Ctrl + arrastrar, arrastrar, cuadritos, Supr, doble clic y Esc.
+4. **`README.md`:** casilla nueva en el objetivo del proyecto, párrafo
+   en "Estado actual", tabla "Cómo seleccionar objetos" y sus 4
+   limitaciones (el texto no se mueve con la forma; formas no simples e
+   imágenes giradas solo se borran; borrar una forma borra los dibujos
+   dentro de ella, con aviso; una imagen encimada pierde la franja
+   encimada, con aviso).
+5. **`ROADMAP.md`:** en la Fase 4, la función terminada, el siguiente
+   plan (`DISENO_MOVER_TEXTO.md`) y las mismas limitaciones.
+6. **`DISENO_SELECCIONAR_OBJETOS.md`:** marcado como completado
+   (aviso al inicio y ✅ en las Tareas 1, 2, 3, 4, 4b, 4c y 5).
+7. **`BITACORA.md`:** esta entrada (Sesión 44).
+
+**Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
+0 nuevos. **pytest** → 166/166 en verde. Commit en `estandarizar` y
+push a GitHub (los pidió Diego).
+
+**Pendiente:**
+- 👁️ Diego: elegir "Editar contenido" y leer que la ayuda nueva de la
+  barra de estado se vea completa (es larga; si se corta, se acorta).
+- `AGENTS.md` todavía dice que antes de `DISENO_MOVER_TEXTO.md` falta la
+  Tarea 5; hay que quitar esa nota (no se tocó: fuera del alcance).
+- Etapa 2: `DISENO_MOVER_TEXTO.md`, Tarea 1.
+
+---
+
 <!-- Copia el bloque de abajo cada vez que trabajemos una nueva sesión -->
 <!--
 ## Sesión N — YYYY-MM-DD

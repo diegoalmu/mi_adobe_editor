@@ -1,5 +1,12 @@
 # 🖱️ Diseño — Seleccionar, mover, redimensionar y borrar objetos
 
+> **✅ COMPLETADO (Tareas 1–5, 2026-12-25).** Clic, Ctrl + clic,
+> Ctrl + arrastrar, Supr, Esc y doble clic sobre imágenes y formas;
+> mover y redimensionar con el ratón en un solo paso de `Ctrl+Z`;
+> corrección de "Eliminar imagen" y "Reemplazar imagen"; ajustes 4b y
+> 4c validados con la ficha CTNW-500W; y documentación. Lo que sigue es
+> `DISENO_MOVER_TEXTO.md` (lo mismo para los párrafos de texto).
+
 > Documento de diseño para trabajar con **imágenes y formas de color**
 > (los recuadros VERDES y NARANJAS de "Editar contenido") con el ratón,
 > como en Word o Acrobat. Mismo método de siempre: diseño primero,
@@ -156,7 +163,7 @@ aquí y se prueba sin ventanas. Cada objeto es un diccionario:
 
 ## 📋 Tareas (en orden, una por sesión de OpenCode)
 
-### Tarea 1 — `app/objetos.py`: detectar, borrar y mover (sin ventanas)
+### Tarea 1 ✅ — `app/objetos.py`: detectar, borrar y mover (sin ventanas)
 
 - `listar_imagenes(pagina)`, `listar_formas(pagina)` y
   `listar_objetos(pagina)` (imágenes primero, luego formas), con los
@@ -196,7 +203,7 @@ aquí y se prueba sin ventanas. Cada objeto es un diccionario:
     medida, `"centro"` mueve sin cambiar el tamaño, no baja de 5 × 5 pt;
   - `objetos_dentro` y `objeto_en_punto` con casos simples.
 
-### Tarea 2 — Corregir "Eliminar imagen" y "Reemplazar imagen"
+### Tarea 2 ✅ — Corregir "Eliminar imagen" y "Reemplazar imagen"
 
 - En `app/main.py`, `obtener_todas_las_imagenes` usa
   `objetos.listar_imagenes` (así deja de ver fantasmas) y devuelve los
@@ -213,7 +220,7 @@ aquí y se prueba sin ventanas. Cada objeto es un diccionario:
 - 👁️ **Validación visual:** borrar el logo en la página 1 de una ficha
   de 2 páginas y comprobar que sigue en la 2.
 
-### Tarea 3 — Selección: clic, Ctrl + clic, Ctrl + arrastrar, Supr, doble clic
+### Tarea 3 ✅ — Selección: clic, Ctrl + clic, Ctrl + arrastrar, Supr, doble clic
 
 - En `EtiquetaPDF`: señales nuevas para doble clic y para saber si el
   arrastre se hizo con Ctrl (sin romper `seleccion_lista`, que siguen
@@ -239,7 +246,7 @@ aquí y se prueba sin ventanas. Cada objeto es un diccionario:
   los regresa todos), Esc vacía.
 - 👁️ **Validación visual.**
 
-### Tarea 4 — Mover y redimensionar con el ratón
+### Tarea 4 ✅ — Mover y redimensionar con el ratón
 
 - Arrastrar desde dentro de un objeto seleccionado mueve toda la
   selección (si alguno no es `movible`, no se mueve nada y se avisa en
@@ -275,7 +282,7 @@ aquí y se prueba sin ventanas. Cada objeto es un diccionario:
   - **Errata:** en el aviso de imágenes encimadas de `borrar_seleccion`
     dice "perdara"; debe decir "perdera".
 
-### Tarea 4b — Ajustes tras revisar la Tarea 4 (2026-12-03)
+### Tarea 4b ✅ — Ajustes tras revisar la Tarea 4 (2026-12-03)
 
 La Tarea 4 funciona con un solo objeto, pero la revisión encontró dos
 problemas al mover formas, comprobados en PyMuPDF 1.28.2:
@@ -335,7 +342,7 @@ que antes fallaba):**
   toma una forma chica; el aviso de imágenes dice "perdera".
 - 👁️ **Validación visual** con la ficha CTNW-500W.
 
-### Tarea 4c — Ajustes tras la validación visual con la ficha real (2026-12-07)
+### Tarea 4c ✅ — Ajustes tras la validación visual con la ficha real (2026-12-07)
 
 La validación de Diego con la ficha CTNW-500W (1 imagen con
 transparencia, banner de un solo rectángulo, logo y lema en figuras)
@@ -394,7 +401,7 @@ Supr las borra):
 banner, el texto "CTNW-500W" no se mueve con él porque es texto, no
 figura.
 
-### Tarea 5 — Documentación
+### Tarea 5 ✅ — Documentación
 
 - `README.md`, `ROADMAP.md` y `BITACORA.md`; marcar este diseño como
   completado; ayuda de la barra de estado al elegir "Editar contenido"

@@ -17,6 +17,8 @@ un programa de escritorio (Windows y Linux) capaz de:
 - [x] Agregar texto nuevo, formas, y firma por imagen
 - [x] Resaltar, subrayar, tachar
 - [x] Deshacer y Rehacer (Ctrl+Z / Ctrl+Y, menú Editar, hasta 20 pasos)
+- [x] Seleccionar, mover, redimensionar y borrar imágenes y formas con el ratón (ver
+  [DISENO_SELECCIONAR_OBJETOS.md](DISENO_SELECCIONAR_OBJETOS.md))
 - [ ] Comentar (notas tipo "sticky note")
 - [x] Unir, dividir, reordenar (arrastrar o botones), rotar y eliminar páginas
 - [x] Rellenar los campos de formulario que ya trae el PDF (ver
@@ -53,7 +55,12 @@ Tareas 0–6): clic sobre un párrafo → cuadro editable en línea con barra de
 (tipografía, tamaño, negrita/cursiva/subrayado, color), sin abrir ventanas. También
 está terminado el **Deshacer y Rehacer** (plan [DISENO_DESHACER.md](DISENO_DESHACER.md),
 Tareas 1–4): menú Editar con Ctrl+Z / Ctrl+Y, que muestra qué se va a deshacer
-("Deshacer: Rotar página") y registra cada cambio real del documento. El
+("Deshacer: Rotar página") y registra cada cambio real del documento. Y está
+terminado **seleccionar objetos** (plan
+[DISENO_SELECCIONAR_OBJETOS.md](DISENO_SELECCIONAR_OBJETOS.md), Tareas 1–5): con
+"Editar contenido", las imágenes y las formas de color se seleccionan con clic,
+Ctrl + clic o Ctrl + arrastrar, se mueven arrastrando, cambian de tamaño con sus
+8 cuadritos y se borran con Supr, cada cosa en un solo paso de `Ctrl+Z`. El
 programa ya está **empaquetado
 y probado como aplicación de escritorio en Linux** (ver [EMPAQUETADO.md](EMPAQUETADO.md)).
 
@@ -64,6 +71,33 @@ y probado como aplicación de escritorio en Linux** (ver [EMPAQUETADO.md](EMPAQU
 2. Queda **deshabilitado** en PDFs con contraseña (de usuario o de permisos):
    las copias en memoria se guardarían sin cifrar y al guardar se perdería la
    contraseña del archivo.
+
+#### 🖱️ Cómo seleccionar objetos (herramienta "Editar contenido")
+
+| Acción | Resultado |
+|---|---|
+| Clic sobre una imagen (VERDE) o forma (NARANJA) | La selecciona: contorno punteado y, si se puede mover, 8 cuadritos |
+| Ctrl + clic | Agrega o quita un objeto de la selección |
+| Ctrl + arrastrar | Selecciona lo que quede completamente dentro del recuadro (también figuras chicas sin recuadro naranja) |
+| Arrastrar un objeto seleccionado | Mueve toda la selección |
+| Jalar un cuadrito | Cambia el tamaño: las esquinas conservan la proporción, los lados estiran |
+| Supr | Borra la selección |
+| Doble clic | En una imagen, menú Reemplazar/Eliminar; en una forma, cambio de color |
+| Esc o clic en vacío | Quita la selección |
+| Clic sobre un párrafo (AZUL) | Abre el editor de texto, igual que antes |
+
+#### 🖱️ Limitaciones conocidas de seleccionar objetos
+
+1. **El texto no se mueve con la forma:** al mover un banner, su título se queda
+   en su lugar (mover texto es el siguiente plan,
+   [DISENO_MOVER_TEXTO.md](DISENO_MOVER_TEXTO.md)).
+2. **Formas que no son un rectángulo simple** (letras de un logo, curvas, figuras
+   compuestas) e **imágenes giradas** solo se seleccionan y se borran; no se mueven
+   ni cambian de tamaño.
+3. **Borrar o mover una forma borra los dibujos que están completamente dentro de
+   ella**; el programa avisa antes y pregunta si se continúa.
+4. **Una imagen encimada con otra pierde la franja encimada** al borrar o mover
+   la otra; también se avisa antes.
 
 #### ✏️ Limitaciones conocidas de la edición de texto
 

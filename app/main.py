@@ -924,7 +924,7 @@ class EditorPDF(QMainWindow):
             "Crear campo de texto": "Arrastra un cuadro (o da un clic) donde quieras el campo de texto; en la ventana que se abre pones su nombre.",
             "Crear casilla": "Arrastra un cuadro (o da un clic) donde quieras la casilla; en la ventana que se abre pones su nombre.",
             "Crear campo de firma": "Arrastra un cuadro (o da un clic) donde quieras el campo de firma; en la ventana que se abre pones su nombre.",
-            "Editar contenido (texto e imagenes)": "Recuadros AZULES = texto, VERDES = imagenes. Da clic dentro de cualquiera para editarlo (no hace falta arrastrar).",
+            "Editar contenido (texto e imagenes)": "AZUL = texto: clic para editarlo. VERDE = imagen, NARANJA = forma: clic selecciona, Ctrl + clic agrega o quita, Ctrl + arrastrar selecciona con recuadro, arrastrar mueve, cuadritos cambian el tamano, Supr borra, doble clic abre su menu, Esc quita la seleccion.",
         }
         self.statusBar().showMessage(mensajes.get(herramienta, ""))
 
