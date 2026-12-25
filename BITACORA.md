@@ -2677,6 +2677,47 @@ los mismos ruidos conocidos de antes; 0 nuevos. No se tocó código de
 
 ---
 
+## Sesión 43 — 2026-12-25
+
+**Objetivo de la sesión:** Cerrar la Etapa 0 tras dos cortes (un
+`wsl --shutdown` y un apagón): verificar el entorno en WSL2, comprobar que
+la ventana abre con WSLg y terminar la documentación para WSL2.
+
+**Actividades realizadas:**
+1. **Estado del repo:** rama `estandarizar` limpia y al día con GitHub en
+   `0d1e95b` (el commit de la sesión 42 sí se había subido).
+2. **Paquetes verificados:** librerías de Qt (`libegl1`, `libgl1`,
+   `libxcb-*`, `libxkbcommon-x11-0`, `libxkbfile1`), `nodejs` 20.19.2,
+   `tesseract-ocr` 5.5.0 con idioma `spa`, y `ghostscript` 10.05.1.
+3. **Diagnóstico de WSLg (corrige el de la sesión 42):** Weston truena
+   con *signal 11* cada ~1 min 45 s desde el arranque, y el monitor que
+   reporta Windows mide 0×0. Causa: la tarea programada de Windows
+   `WSL al arrancar` ("Cuando se inicia el sistema") encendió WSL a las
+   13:58, antes de que Diego iniciara sesión tras el apagón, así que
+   `msrdc.exe` quedó en la sesión 0 (`Services`) sin pantalla. No tiene
+   que ver con los días encendido.
+4. **El programa sí arranca:** `./iniciar.sh` con `DISPLAY=:0` abre y se
+   mantiene abierto sin errores; Windows no lo muestra por el punto 3.
+5. **`INSTALACION_LINUX.md`:** Paso 5.6 con cómo detectar el ciclo de
+   caídas, la causa, la solución (`wsl --shutdown` con Diego ya dentro de
+   Windows), la opción de cambiar la tarea a "Al iniciar sesión" y las
+   variables para lanzar desde una terminal sin pantalla.
+6. **`AGENTS.md`:** nota para agentes con esas variables, la revisión de
+   `/mnt/wslg/stderr.log` y el aviso de no pedir `wsl --shutdown` sin
+   decir que corta la sesión.
+
+**Resultado:** **pytest** → 166/166 en verde. **pyright** → 40 errores,
+los mismos ruidos conocidos; 0 nuevos. No se tocó código de `app/`.
+
+**Pendiente:**
+- Diego: `wsl --shutdown` en PowerShell con su sesión de Windows abierta,
+  abrir Debian desde Inicio y probar `./iniciar.sh` (ver la ventana).
+- Decidir si la tarea `WSL al arrancar` pasa a "Al iniciar sesión".
+- Validación visual de la sesión 41 (campo de tamaño de letra).
+- Etapa 1: Tarea 5 de `DISENO_SELECCIONAR_OBJETOS.md`.
+
+---
+
 <!-- Copia el bloque de abajo cada vez que trabajemos una nueva sesión -->
 <!--
 ## Sesión N — YYYY-MM-DD

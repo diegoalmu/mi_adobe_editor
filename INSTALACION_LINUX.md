@@ -118,17 +118,64 @@ sudo apt install -y nodejs
 Y para el OCR, los mismos programas del Paso 5.5 (`tesseract-ocr`,
 `tesseract-ocr-spa` y `ghostscript`).
 
-**Si la ventana no abre** y sale `could not connect to display :0` o
-`no Qt platform plugin could be initialized`, lo más probable es que WSLg se
-haya trabado (suele pasar cuando WSL lleva días encendido). Se arregla
-reiniciando WSL desde **PowerShell de Windows**:
+**Si la ventana no abre o se queda colgada** (sale `could not connect to
+display :0`, `no Qt platform plugin could be initialized`, o el programa no
+responde al arrancar), revisa primero si WSLg está tronando en ciclo:
+
+```bash
+grep -c 'signal 11' /mnt/wslg/stderr.log
+```
+
+Qué hace: cuenta cuántas veces se ha caído Weston, el servidor de ventanas de
+WSLg. Si sale más de 0 y el número sube cada dos minutos, WSLg está roto
+desde el arranque.
+
+**Causa (comprobada el 2026-12-25):** WSL se encendió *antes* de que Diego
+iniciara sesión en Windows. La tarea programada de Windows
+`WSL al arrancar` (tipo "Cuando se inicia el sistema", corre
+`wsl.exe -d Debian --exec /bin/sleep infinity`) mantiene WSL vivo para Claude
+Remote Control, pero si arranca con la PC (por ejemplo tras un apagón), WSL
+queda en la sesión de servicios de Windows (sesión 0). Ahí `msrdc.exe`, el
+programa de Windows que dibuja las ventanas de Linux, no tiene pantalla: el
+monitor sale de 0×0 y Weston truena cada ~1 min 45 s. No tiene que ver con
+cuántos días lleve WSL encendido.
+
+Para confirmarlo, desde **PowerShell de Windows**:
+
+```powershell
+tasklist /FI "IMAGENAME eq msrdc.exe"
+```
+
+Qué hace: muestra en qué sesión corre `msrdc.exe`. Si dice `Services` (sesión
+0), es este problema; si dice `Console` (sesión 1), está bien.
+
+**Solución:** con Diego ya dentro de Windows, reiniciar WSL desde
+**PowerShell de Windows** y volver a abrir la terminal de Debian desde el menú
+Inicio (así WSL arranca en su sesión y WSLg sí tiene pantalla):
 
 ```powershell
 wsl --shutdown
 ```
 
-Después se vuelve a abrir la terminal de Debian y se lanza `./iniciar.sh`.
-Ojo: `wsl --shutdown` cierra todo lo que esté corriendo en WSL.
+Después se lanza `./iniciar.sh`. Ojo: `wsl --shutdown` cierra todo lo que esté
+corriendo en WSL, incluida cualquier sesión de Claude Code por Remote Control
+(el servicio `claude-remote` vuelve a arrancar solo al abrir Debian).
+
+Para que no vuelva a pasar tras cada apagón, en el Programador de tareas de
+Windows se puede cambiar el desencadenador de `WSL al arrancar` de "Al
+iniciar el sistema" a "Al iniciar sesión" (de Diego). La contra: Remote Control
+solo estará disponible después de que Diego inicie sesión en Windows.
+
+**Si lanzas el programa desde una terminal sin pantalla** (por ejemplo una
+sesión de Claude Code por Remote Control, que no hereda las variables de
+WSLg), hay que indicarle dónde está la pantalla:
+
+```bash
+DISPLAY=:0 WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir ./iniciar.sh
+```
+
+Desde la terminal normal de Debian no hace falta: esas variables ya vienen
+puestas.
 
 ## Paso 6 — Ejecutar el programa
 

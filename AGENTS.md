@@ -13,6 +13,12 @@ Licencia AGPL-3.0. Código y comentarios en español.
   `/home/endoralex/Documentos/Proyectos/github/mi_adobe_editor`
 - Entrada del programa: `app/main.py` (se lanza con `./iniciar.sh`;
   `iniciar.bat` se conserva solo para quien use Windows)
+- Ventana en WSL2: si tu terminal no trae `DISPLAY` (pasa en sesiones por
+  Remote Control), lanza con
+  `DISPLAY=:0 WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir ./iniciar.sh`.
+  Si se cuelga, revisa `grep -c 'signal 11' /mnt/wslg/stderr.log` y sigue
+  el Paso 5.6 de `INSTALACION_LINUX.md`. **Nunca** pidas `wsl --shutdown`
+  sin avisar que corta la sesión del agente.
 - Entorno virtual: `venv/` (Linux). Usar SIEMPRE `venv/bin/python`,
   nunca el `python3` del sistema ni `pip` global.
 - Plan vigente: `DISENO_MOVER_TEXTO.md` (antes de empezarlo falta la
