@@ -2639,6 +2639,44 @@ anteriores + las 4 nuevas). No se hizo commit (Diego no lo pidió).
 
 ---
 
+## Sesión 42 — 2026-12-25
+
+**Objetivo de la sesión:** Retomar el proyecto tras la migración de
+endor-pc a Windows 11 + WSL2 (Etapa 0 del plan nuevo): ubicar el repo,
+revisar su estado y dejar el entorno de desarrollo funcionando en WSL.
+
+**Actividades realizadas:**
+1. **Ubicación del repo:** sigue en la misma carpeta de siempre, ahora
+   dentro de WSL; rama `estandarizar` limpia y al día con GitHub
+   (`b82c036`). No hay copia en `D:\GITHUB`.
+2. **Estado revisado:** Deshacer/Rehacer ya estaba completo desde
+   2026-10-15 (`DISENO_DESHACER.md`); lo siguiente real es la Tarea 5
+   (documentación) de `DISENO_SELECCIONAR_OBJETOS.md` y luego
+   `DISENO_MOVER_TEXTO.md`, que está diseñado pero sin código.
+3. **Diagnóstico del entorno:** las 9 pruebas con Qt no cargaban
+   (`libEGL.so.1` faltante) y `pyright` no arrancaba (sin Node.js).
+   Diego instaló con `sudo apt`: librerías de Qt (`libegl1`,
+   `libxcb-cursor0`, `libxkbcommon-x11-0` y otras), `nodejs`,
+   `tesseract-ocr`, `tesseract-ocr-spa` y `ghostscript`.
+4. **`INSTALACION_LINUX.md`:** nuevo Paso 5.6 para WSL2 con esos
+   comandos y la solución si WSLg se traba (`wsl --shutdown`).
+5. **`AGENTS.md`:** sistema actualizado a Debian 13 en WSL2 y plan
+   vigente a `DISENO_MOVER_TEXTO.md` (con la Tarea 5 pendiente antes).
+
+**Resultado:** **pytest** → 166/166 en verde. **pyright** → 40 errores,
+los mismos ruidos conocidos de antes; 0 nuevos. No se tocó código de
+`app/`.
+
+**Pendiente:**
+- La ventana todavía no abre: el servidor gráfico de WSLg no responde
+  (el socket `/tmp/.X11-unix/X0` existe pero no contesta; WSL llevaba
+  4 días encendido). Diego debe correr `wsl --shutdown` en PowerShell y
+  volver a probar `./iniciar.sh`.
+- Validación visual de la sesión 41 (campo de tamaño de letra).
+- Etapa 1: Tarea 5 de `DISENO_SELECCIONAR_OBJETOS.md`.
+
+---
+
 <!-- Copia el bloque de abajo cada vez que trabajemos una nueva sesión -->
 <!--
 ## Sesión N — YYYY-MM-DD

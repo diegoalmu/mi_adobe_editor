@@ -8,13 +8,15 @@ al trabajar en este repositorio. Las reglas son obligatorias.
 Editor de PDF de escritorio en Python + PySide6 + PyMuPDF.
 Licencia AGPL-3.0. Código y comentarios en español.
 
-- Sistema: Debian 13 (GNOME). Carpeta oficial y única:
+- Sistema: Debian 13 dentro de WSL2 en Windows 11 (desde 2026-12; las
+  ventanas se ven con WSLg). Carpeta oficial y única:
   `/home/endoralex/Documentos/Proyectos/github/mi_adobe_editor`
 - Entrada del programa: `app/main.py` (se lanza con `./iniciar.sh`;
   `iniciar.bat` se conserva solo para quien use Windows)
 - Entorno virtual: `venv/` (Linux). Usar SIEMPRE `venv/bin/python`,
   nunca el `python3` del sistema ni `pip` global.
-- Plan vigente: `DISENO_SELECCIONAR_OBJETOS.md`
+- Plan vigente: `DISENO_MOVER_TEXTO.md` (antes de empezarlo falta la
+  Tarea 5 de `DISENO_SELECCIONAR_OBJETOS.md`: documentación)
 
 ## Reglas de trabajo
 

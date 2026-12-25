@@ -97,6 +97,39 @@ sudo apt install tesseract-ocr tesseract-ocr-spa ghostscript -y
 - `ghostscript`: herramienta que usa `ocrmypdf` por dentro para procesar las
   páginas del PDF.
 
+## Paso 5.6 — Si usas Windows con WSL2 (Debian 13 dentro de Windows 11)
+
+Desde diciembre de 2026 el proyecto vive en WSL2: Debian 13 corriendo dentro de
+Windows 11. Las ventanas de Linux se ven en Windows gracias a **WSLg**, que ya
+viene incluido. Un Debian recién instalado en WSL no trae las librerías gráficas
+de Qt, y sin ellas ni la ventana ni las pruebas con Qt arrancan (el error es
+`libEGL.so.1: cannot open shared object file`). Hay que instalarlas una vez:
+
+```bash
+sudo apt install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-xkb1 libxkbfile1
+```
+
+Para la revisión de tipos (`venv/bin/pyright`) también hace falta Node.js:
+
+```bash
+sudo apt install -y nodejs
+```
+
+Y para el OCR, los mismos programas del Paso 5.5 (`tesseract-ocr`,
+`tesseract-ocr-spa` y `ghostscript`).
+
+**Si la ventana no abre** y sale `could not connect to display :0` o
+`no Qt platform plugin could be initialized`, lo más probable es que WSLg se
+haya trabado (suele pasar cuando WSL lleva días encendido). Se arregla
+reiniciando WSL desde **PowerShell de Windows**:
+
+```powershell
+wsl --shutdown
+```
+
+Después se vuelve a abrir la terminal de Debian y se lanza `./iniciar.sh`.
+Ojo: `wsl --shutdown` cierra todo lo que esté corriendo en WSL.
+
 ## Paso 6 — Ejecutar el programa
 
 ```bash
