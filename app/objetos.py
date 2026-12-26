@@ -11,7 +11,7 @@ esta aqui, igual que en `formularios.py`, y se prueba sin Qt con
 Cada objeto es un diccionario:
 
     {
-        "tipo": "imagen" | "forma",
+        "tipo": "imagen" | "forma" | "texto",   # texto: DISENO_MOVER_TEXTO.md
         "bbox": fitz.Rect,          # en coordenadas de PDF
         "movible": bool,            # False: forma no simple o imagen girada
         "xref": int,                # solo imagen
@@ -86,6 +86,8 @@ con ella; es una limitacion aceptada del diseno.
 """
 
 import fitz  # PyMuPDF
+
+from texto_movible import borrar_texto
 
 # Las constantes de redaccion viven en el modulo "mupdf" de PyMuPDF; se
 # importan de ahi porque PyMuPDF las re-exporta en su paquete principal
@@ -344,9 +346,13 @@ def bbox_real(pagina, objeto):
     - forma: la de `listar_formas(pagina, tamano_minimo=0)` que sea
       `casi_igual` (con 0 tambien entran las figuras chicas).
 
-    Si no la encuentra, devuelve el `bbox` del objeto tal cual.
+    Si no la encuentra, devuelve el `bbox` del objeto tal cual. Un
+    objeto de texto (`DISENO_MOVER_TEXTO.md`) devuelve su `bbox` tal
+    cual: ya es el recuadro de sus renglones.
     """
     bbox = fitz.Rect(objeto["bbox"])
+    if objeto["tipo"] == "texto":
+        return bbox
     if objeto["tipo"] == "imagen":
         for otra in listar_imagenes(pagina):
             if (
@@ -383,7 +389,13 @@ def borrar_objeto(pagina, objeto):
     PUNTO de margen por cada lado (Tarea 4c): si el bbox guardado es el
     rectangulo PEDIDO, la redaccion no cubre la colocacion real y la
     imagen se re-guardaria con pixeles en blanco (TRAMPA 4).
+
+    - Texto (`DISENO_MOVER_TEXTO.md`, Tarea 2): `borrar_texto` quita
+      solo las letras de sus renglones, sin tocar imagenes ni dibujos.
     """
+    if objeto["tipo"] == "texto":
+        borrar_texto(pagina, fitz.Rect(objeto["bbox"]))
+        return
     # Trampa 4: primero el rectangulo REAL de la pagina, despues el
     # margen de medio punto por lado (`+ (-0.5, -0.5, 0.5, 0.5)`). La
     # copia es propia y se hace ANTES de redactar: la redaccion modifica
@@ -436,6 +448,9 @@ def mover_objetos(documento, numero_pagina, planes):
     blanco que tenia sobre ella).
     """
     for objeto, _ in planes:
+        if objeto["tipo"] == "texto":
+            # Mover texto es la Tarea 3 de DISENO_MOVER_TEXTO.md.
+            raise ValueError("Todavia no se puede mover texto.")
         if not objeto["movible"]:
             raise ValueError(
                 "Este objeto no se puede mover: es una forma que no es un "

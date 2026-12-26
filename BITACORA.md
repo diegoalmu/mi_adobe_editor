@@ -2785,9 +2785,25 @@ corregir en `AGENTS.md` la nota de la Tarea 5 y empezar la Etapa 2
 4. **`DISENO_MOVER_TEXTO.md`:** Tarea 1 marcada ✅ con los ajustes
    hechos al implementarla.
 5. **`BITACORA.md`:** esta entrada (Sesión 45).
+6. **Diego pidió seguir sin parar** con las Tareas 2 y 3 (un commit por
+   tarea) y dejar al final una sola lista de revisión a ojo.
+7. **Tarea 2 — párrafos en la selección:**
+   - `app/texto_movible.py`: `objetos_de_texto` (párrafos → objetos
+     `{"tipo": "texto", "bbox", "movible", "texto"}`).
+   - `app/objetos.py`: `borrar_objeto` y `bbox_real` aceptan texto;
+     `mover_objetos` lo rechaza con `ValueError` (llega en la Tarea 3).
+   - `app/main.py`: `objetos_seleccionables` (imágenes, formas y al
+     final los párrafos); clic selecciona el párrafo, doble clic abre el
+     editor en línea, Ctrl + clic y Ctrl + arrastrar incluyen párrafos,
+     Supr los borra; el aviso de imágenes encimadas ya no se pide para
+     texto; ayuda de "Editar contenido" al día.
+   - `tests/test_main_texto.py` (nuevo, 5 pruebas) y en
+     `tests/test_main_objetos.py` la prueba del clic sobre un párrafo
+     ahora espera que lo seleccione (cambio pedido por el diseño).
 
 **Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
-0 nuevos. **pytest** → 181/181 en verde (166 + 15). Commit en
+0 nuevos. **pytest** → 181/181 tras la Tarea 1 y 186/186 tras la
+Tarea 2. Commit en
 `estandarizar` y push a GitHub (los pidió Diego). Sin `wsl --shutdown`
 ni cambios a tareas programadas.
 

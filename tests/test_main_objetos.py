@@ -104,8 +104,9 @@ def test_clic_sobre_forma_la_selecciona():
         _cerrar(ventana)
 
 
-def test_clic_sobre_parrafo_sigue_abriendo_el_editor(monkeypatch):
-    """El clic sobre un parrafo no cambio: abre el editor en linea."""
+def test_clic_sobre_parrafo_lo_selecciona_sin_abrir_el_editor(monkeypatch):
+    """DISENO_MOVER_TEXTO.md, Tarea 2: el clic sobre un parrafo ahora lo
+    SELECCIONA; el editor en linea se abre con doble clic."""
     llamado = []
     monkeypatch.setattr(
         EditorPDF, "editar_parrafo_encontrado",
@@ -114,8 +115,8 @@ def test_clic_sobre_parrafo_sigue_abriendo_el_editor(monkeypatch):
     ventana = _ventana_con_documento(_documento_con_imagen_y_forma())
     try:
         ventana.al_seleccionar_rectangulo(0, _punto_de(85, 495))
-        assert llamado, "el clic sobre el parrafo no abrio el editor"
-        assert ventana.seleccion is None  # el texto no es seleccionable
+        assert llamado == [], "el clic sencillo no debe abrir el editor"
+        assert _objetos_de(ventana)[0]["tipo"] == "texto"
     finally:
         _cerrar(ventana)
 

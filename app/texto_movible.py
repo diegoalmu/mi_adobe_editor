@@ -14,6 +14,9 @@ Funciones:
   (trampa 7).
 - `spans_de_parrafo(pagina, bbox)`: las lineas que caben completas en
   el `bbox` del parrafo, de arriba a abajo, cada una con sus spans.
+- `objetos_de_texto(pagina, parrafos)`: los parrafos que detecta
+  `main.py` convertidos a objetos de seleccion
+  `{"tipo": "texto", "bbox", "movible", "texto"}`.
 - `html_de_parrafo(documento, pagina, bbox, conservar_renglones)`: el
   HTML, el CSS y el `fitz.Archive` para reescribir el parrafo con SU
   MISMA fuente (la incrustada en el PDF), y si se pudo conservar.
@@ -165,6 +168,36 @@ def es_movible(lineas):
         abs(linea["dir"][0] - 1) < 0.001 and abs(linea["dir"][1]) < 0.001
         for linea in lineas
     )
+
+
+def objetos_de_texto(pagina, parrafos):
+    """Convierte los parrafos de `obtener_todos_los_parrafos` en objetos de seleccion.
+
+    Cada uno queda `{"tipo": "texto", "bbox": fitz.Rect, "movible": bool,
+    "texto": str}`. `movible` es False si alguna de sus lineas no es
+    horizontal (el texto girado se selecciona y se borra, pero no se
+    mueve). Se lee la pagina UNA sola vez para todos los parrafos.
+    """
+    lineas_pagina = []
+    for bloque in bloques_de_texto(pagina):
+        for linea in bloque.get("lines", []):
+            lineas_pagina.append((fitz.Rect(linea["bbox"]), tuple(linea["dir"])))
+    resultado = []
+    for parrafo in parrafos:
+        bbox = fitz.Rect(parrafo["bbox"])
+        direcciones = [
+            direccion for rect, direccion in lineas_pagina if _dentro(rect, bbox)
+        ]
+        movible = bool(direcciones) and all(
+            abs(dx - 1) < 0.001 and abs(dy) < 0.001 for dx, dy in direcciones
+        )
+        resultado.append({
+            "tipo": "texto",
+            "bbox": bbox,
+            "movible": movible,
+            "texto": parrafo.get("texto", ""),
+        })
+    return resultado
 
 
 def html_de_parrafo(documento, pagina, bbox, conservar_renglones):

@@ -62,6 +62,7 @@ from formularios import (
 )
 from historial import HistorialCambios
 import objetos
+import texto_movible
 from panel_formularios import PanelFormularios
 
 
@@ -924,7 +925,7 @@ class EditorPDF(QMainWindow):
             "Crear campo de texto": "Arrastra un cuadro (o da un clic) donde quieras el campo de texto; en la ventana que se abre pones su nombre.",
             "Crear casilla": "Arrastra un cuadro (o da un clic) donde quieras la casilla; en la ventana que se abre pones su nombre.",
             "Crear campo de firma": "Arrastra un cuadro (o da un clic) donde quieras el campo de firma; en la ventana que se abre pones su nombre.",
-            "Editar contenido (texto e imagenes)": "AZUL = texto: clic para editarlo. VERDE = imagen, NARANJA = forma: clic selecciona, Ctrl + clic agrega o quita, Ctrl + arrastrar selecciona con recuadro, arrastrar mueve, cuadritos cambian el tamano, Supr borra, doble clic abre su menu, Esc quita la seleccion.",
+            "Editar contenido (texto e imagenes)": "AZUL = texto, VERDE = imagen, NARANJA = forma: clic selecciona, Ctrl + clic agrega o quita, Ctrl + arrastrar selecciona con recuadro, arrastrar mueve, cuadritos cambian el tamano, Supr borra, doble clic edita el texto o abre el menu, Esc quita la seleccion.",
         }
         self.statusBar().showMessage(mensajes.get(herramienta, ""))
 
@@ -1313,10 +1314,11 @@ class EditorPDF(QMainWindow):
         ):
             # Ctrl + clic: agrega UN objeto a la seleccion o lo quita
             # si ya estaba. Sigue tomando solo las formas de 15 pt o
-            # mas: el clic no toma las figuras chicas (Tarea 4b).
+            # mas: el clic no toma las figuras chicas (Tarea 4b). Los
+            # parrafos tambien entran (DISENO_MOVER_TEXTO.md, Tarea 2).
             punto = rect_pdf.tl + (rect_pdf.br - rect_pdf.tl) * 0.5
             objeto = objetos.objeto_en_punto(
-                objetos.listar_objetos(pagina), punto
+                self.objetos_seleccionables(pagina), punto
             )
             if objeto is None:
                 return  # sin objeto debajo: la seleccion no cambia
@@ -1329,9 +1331,12 @@ class EditorPDF(QMainWindow):
         # las FIGURAS CHICAS de cualquier tamano (con
         # tamano_minimo=0 `listar_formas` no filtra): no tienen
         # recuadro naranja, pero si contorno punteado y se pueden borrar
-        # con Supr (Tarea 4b).
-        objetos_pagina = objetos.listar_imagenes(pagina) + (
-            objetos.listar_formas(pagina, tamano_minimo=0)
+        # con Supr (Tarea 4b). Tambien entran los parrafos que quedan
+        # completos dentro (DISENO_MOVER_TEXTO.md, Tarea 2).
+        objetos_pagina = self.objetos_seleccionables(
+            pagina,
+            objetos.listar_imagenes(pagina)
+            + objetos.listar_formas(pagina, tamano_minimo=0),
         )
         nuevos = objetos.objetos_dentro(objetos_pagina, rect_pdf)
         self.seleccion = (
@@ -1370,35 +1375,46 @@ class EditorPDF(QMainWindow):
             return False
         return fitz.Rect(objeto_a["bbox"]) == fitz.Rect(objeto_b["bbox"])
 
+    def objetos_seleccionables(self, pagina, objetos_base=None):
+        """Imagenes, formas y AL FINAL los parrafos de la pagina (DISENO_MOVER_TEXTO.md).
+
+        `objetos_base` son las imagenes y formas (por omision
+        `objetos.listar_objetos(pagina)`). Los parrafos de
+        `obtener_todos_los_parrafos` van al final convertidos en objetos
+        de texto: `objeto_en_punto` toma el ULTIMO que contiene el punto,
+        asi que un titulo encima de un banner se elige antes que el banner.
+        """
+        if objetos_base is None:
+            objetos_base = objetos.listar_objetos(pagina)
+        textos = texto_movible.objetos_de_texto(
+            pagina, self.obtener_todos_los_parrafos(pagina)
+        )
+        return list(objetos_base) + textos
+
     def clic_en_contenido(self, numero_pagina, pagina, rect_pdf):
         """Un CLIC (sin arrastrar) con la herramienta "Editar contenido".
 
-        Sobre una imagen o una forma SELECCIONA el objeto (el menu de
-        opciones ahora es doble clic). Sobre un parrafo abre el editor
-        en linea, igual que siempre. En un lugar vacio se quita la
-        seleccion y no se muestra ningun aviso: el aviso "No se
-        encontro nada editable ahi" ahora es solo con doble clic.
+        Sobre una imagen, una forma o un PARRAFO selecciona el objeto
+        (DISENO_MOVER_TEXTO.md, Tarea 2: el editor en linea del texto
+        ahora se abre con doble clic, igual que el menu de la imagen y
+        el color de la forma). En un lugar vacio se quita la seleccion
+        y no se muestra ningun aviso.
         """
         punto = rect_pdf.tl + (rect_pdf.br - rect_pdf.tl) * 0.5
-        objeto = objetos.objeto_en_punto(objetos.listar_objetos(pagina), punto)
+        objeto = objetos.objeto_en_punto(self.objetos_seleccionables(pagina), punto)
         if objeto is not None:
             self.seleccion = {"pagina": numero_pagina, "objetos": [objeto]}
-            return
-        parrafo = self.encontrar_parrafo_en_punto(pagina, punto)
-        if parrafo is not None:
-            self.editar_parrafo_encontrado(numero_pagina, pagina, parrafo)
             return
         self.seleccion = None
 
     def al_doble_clic(self, numero_pagina, rect_pixeles):
         """Doble clic sobre la pagina con la herramienta "Editar contenido".
 
-        Abre lo que hoy abria el clic sencillo: en una IMAGEN el menu
-        Reemplazar/Eliminar y en una FORMA el cambio de color. En un
-        lugar vacio (sin objeto ni parrafo) muestra el aviso "No se
-        encontro nada editable ahi", que ahora solo se ve aqui. Con el
-        editor de texto en linea abierto no hace nada (el clic sencillo
-        ya abrio ese editor).
+        En un PARRAFO abre el editor en linea (DISENO_MOVER_TEXTO.md,
+        Tarea 2), en una IMAGEN el menu Reemplazar/Eliminar y en una
+        FORMA el cambio de color. En un lugar vacio muestra el aviso
+        "No se encontro nada editable ahi". Con el editor de texto en
+        linea abierto no hace nada.
         """
         if self.documento is None:
             return
@@ -1413,7 +1429,23 @@ class EditorPDF(QMainWindow):
         rect_pdf = self._rect_pdf_de_pixeles(rect_pixeles)
         punto = rect_pdf.tl + (rect_pdf.br - rect_pdf.tl) * 0.5
         pagina = self.documento[numero_pagina]
-        objeto = objetos.objeto_en_punto(objetos.listar_objetos(pagina), punto)
+        objeto = objetos.objeto_en_punto(self.objetos_seleccionables(pagina), punto)
+        if objeto is not None and objeto["tipo"] == "texto":
+            # El primer clic del doble clic ya lo selecciono: se quita la
+            # seleccion y se abre el editor sobre ese mismo parrafo.
+            self.seleccion = None
+            parrafo = next(
+                (
+                    candidato
+                    for candidato in self.obtener_todos_los_parrafos(pagina)
+                    if fitz.Rect(candidato["bbox"]) == objeto["bbox"]
+                ),
+                None,
+            )
+            self.refrescar_recuadros_pagina(numero_pagina)
+            if parrafo is not None:
+                self.editar_parrafo_encontrado(numero_pagina, pagina, parrafo)
+            return
         if objeto is not None:
             # La seleccion se quita ANTES de abrir las opciones: si el
             # usuario reemplaza o borra, el diccionario guardado quedaria
@@ -1428,8 +1460,6 @@ class EditorPDF(QMainWindow):
             self.redibujar_pagina_individual(numero_pagina)
             self.refrescar_recuadros_pagina(numero_pagina)
             return
-        if self.encontrar_parrafo_en_punto(pagina, punto) is not None:
-            return  # el clic sencillo ya abre el editor de ese parrafo
         QMessageBox.information(
             self, "No se encontro nada editable ahi",
             "Ahi no hay texto, imagen, ni forma de color detectados (fijate "
@@ -1806,7 +1836,7 @@ class EditorPDF(QMainWindow):
                     )
                     if respuesta != QMessageBox.StandardButton.Yes:
                         return False
-            else:
+            elif objeto["tipo"] == "imagen":
                 encimadas = objetos.imagenes_encimadas(pagina, objeto)
                 if encimadas > 0:
                     respuesta = QMessageBox.question(

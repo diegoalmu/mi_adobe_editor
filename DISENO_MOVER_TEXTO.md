@@ -173,7 +173,7 @@ redimensionar a la mitad del ancho deja más renglones.
 >   16.8 pt contra 18 pt del original): los renglones quedan un poco
 >   más juntos. Se revisa en la validación visual de la Tarea 3.
 
-### Tarea 2 — Párrafos en la selección (clic, doble clic, Ctrl, Supr)
+### Tarea 2 ✅ — Párrafos en la selección (clic, doble clic, Ctrl, Supr)
 
 - `clic_en_contenido`: sobre un párrafo lo **selecciona** (ya no abre
   el editor). `al_doble_clic`: sobre un párrafo abre el editor en línea
@@ -186,6 +186,13 @@ redimensionar a la mitad del ancho deja más renglones.
   clic abre el editor; Ctrl + arrastrar sobre banner + título toma los
   dos; Supr borra un párrafo en un paso de Deshacer.
 - 👁️ **Validación visual.**
+
+> ✅ Hecha en la sesión 45 (2026-12-26). Los párrafos se convierten en
+> objetos con `texto_movible.objetos_de_texto` (lee la página una sola
+> vez) y `EditorPDF.objetos_seleccionables` los pone al final de la
+> lista. La prueba vieja "el clic sobre un párrafo abre el editor" se
+> reescribió con el comportamiento nuevo (lo pide este diseño). Hasta
+> la Tarea 3, `mover_objetos` rechazaba el texto con `ValueError`.
 
 ### Tarea 3 — Mover y redimensionar texto con el ratón
 
