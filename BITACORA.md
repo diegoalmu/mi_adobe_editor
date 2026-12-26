@@ -2800,10 +2800,23 @@ corregir en `AGENTS.md` la nota de la Tarea 5 y empezar la Etapa 2
    - `tests/test_main_texto.py` (nuevo, 5 pruebas) y en
      `tests/test_main_objetos.py` la prueba del clic sobre un párrafo
      ahora espera que lo seleccione (cambio pedido por el diseño).
+8. **Tarea 3 — mover y redimensionar texto:**
+   - `app/texto_movible.py`: `caja_escrita` y `preparar_texto` devuelve
+     también el recuadro real de los renglones.
+   - `app/objetos.py`: `mover_objetos(..., redimensionar=False)` prepara
+     los textos antes de borrar nada, los escribe al final (encima de
+     formas e imágenes) y devuelve los recuadros finales y si se perdió
+     alguna fuente.
+   - `app/main.py` (`terminar_arrastre`): pasa `redimensionar`, guarda
+     los recuadros reales, "El texto no cabe en ese tamaño" en la barra
+     de estado sin paso de Deshacer, y el aviso de fuente no conservada.
+   - `tests/test_main_texto.py`: 4 pruebas más (mover un párrafo, banner
+     y título juntos con el título encima, angostar deja más renglones,
+     no-cabe sin paso de Deshacer).
 
 **Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
 0 nuevos. **pytest** → 181/181 tras la Tarea 1 y 186/186 tras la
-Tarea 2. Commit en
+Tarea 2 y 190/190 tras la Tarea 3. Un commit y push por tarea. Commit en
 `estandarizar` y push a GitHub (los pidió Diego). Sin `wsl --shutdown`
 ni cambios a tareas programadas.
 
@@ -2813,7 +2826,10 @@ ni cambios a tareas programadas.
 - El interlineado al mover queda un poco más junto que el original
   (16.8 pt contra 18 pt en la prueba); revisarlo en la validación
   visual de la Tarea 3.
-- Etapa 2: `DISENO_MOVER_TEXTO.md`, Tarea 2 (párrafos en la selección).
+- 👁️ Diego: la lista de revisión a ojo de las Tareas 2 y 3 (ficha
+  CTNW-500W: clic/doble clic en texto, mover "CTNW-500W" con su banner,
+  mover "Material", angostar un párrafo largo).
+- Etapa 2: `DISENO_MOVER_TEXTO.md`, Tarea 4 (documentación).
 
 ---
 

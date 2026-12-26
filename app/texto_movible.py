@@ -395,6 +395,38 @@ def desfase(rect, html, css, archivo):
         documento_prueba.close()
 
 
+def caja_escrita(rect, html, css, archivo):
+    """El recuadro que ocupan los renglones al escribir el HTML en `rect`.
+
+    Se mide en un documento temporal (la union de los spans con texto) y
+    se traslada a las coordenadas de `rect`. Sirve para que, despues de
+    mover, el contorno de la seleccion y el siguiente movimiento usen el
+    lugar REAL del texto y no el cuadro pedido (que suele ser mas grande
+    por la trampa 5). Si no se escribio nada, devuelve `rect`.
+    """
+    rect = fitz.Rect(rect)
+    documento_prueba, pagina_prueba, rect_prueba, holgura = _escribir_en_temporal(
+        rect, html, css, archivo
+    )
+    try:
+        if holgura < 0:
+            return rect
+        union = None
+        for bloque in bloques_de_texto(pagina_prueba):
+            for linea in bloque.get("lines", []):
+                for span in linea["spans"]:
+                    if not span["text"].strip():
+                        continue
+                    caja = fitz.Rect(span["bbox"])
+                    union = caja if union is None else union | caja
+        if union is None:
+            return rect
+        dx, dy = rect.x0 - rect_prueba.x0, rect.y0 - rect_prueba.y0
+        return fitz.Rect(union.x0 + dx, union.y0 + dy, union.x1 + dx, union.y1 + dy)
+    finally:
+        documento_prueba.close()
+
+
 # =========================================================================
 # BORRAR Y MOVER
 # =========================================================================
@@ -429,9 +461,10 @@ def borrar_texto(pagina, bbox):
 def preparar_texto(documento, pagina, bbox, rect_nuevo, redimensionar=False):
     """Calcula TODO lo necesario para escribir el parrafo en `rect_nuevo`, sin tocar la pagina.
 
-    Devuelve un diccionario `{"html", "css", "archivo", "rect",
-    "fuente_original"}`, donde `rect` ya es el rectangulo real (con la
-    trampa 5 y la 6 corregidas). Con `redimensionar=False` el texto
+    Devuelve un diccionario `{"html", "css", "archivo", "rect", "bbox",
+    "fuente_original"}`, donde `rect` es el rectangulo que se le pasa a
+    `insert_htmlbox` (con la trampa 5 y la 6 corregidas) y `bbox` el
+    recuadro que ocuparan los renglones (`caja_escrita`). Con `redimensionar=False` el texto
     conserva sus renglones; con True se reacomoda al ancho de
     `rect_nuevo`. Lanza `ValueError` si el texto no se puede mover.
     """
@@ -453,11 +486,13 @@ def preparar_texto(documento, pagina, bbox, rect_nuevo, redimensionar=False):
             rect_nuevo, html, css, archivo, renglones=len(_alturas_de(lineas))
         )
     dx, dy = desfase(rect, html, css, archivo)
+    rect_final = fitz.Rect(rect.x0 + dx, rect.y0 + dy, rect.x1 + dx, rect.y1 + dy)
     return {
         "html": html,
         "css": css,
         "archivo": archivo,
-        "rect": fitz.Rect(rect.x0 + dx, rect.y0 + dy, rect.x1 + dx, rect.y1 + dy),
+        "rect": rect_final,
+        "bbox": caja_escrita(rect_final, html, css, archivo),
         "fuente_original": fuente_original,
     }
 

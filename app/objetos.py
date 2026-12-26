@@ -87,7 +87,7 @@ con ella; es una limitacion aceptada del diseno.
 
 import fitz  # PyMuPDF
 
-from texto_movible import borrar_texto
+from texto_movible import borrar_texto, escribir_texto, preparar_texto
 
 # Las constantes de redaccion viven en el modulo "mupdf" de PyMuPDF; se
 # importan de ahi porque PyMuPDF las re-exporta en su paquete principal
@@ -417,7 +417,7 @@ def borrar_objeto(pagina, objeto):
     )
 
 
-def mover_objetos(documento, numero_pagina, planes):
+def mover_objetos(documento, numero_pagina, planes, redimensionar=False):
     """Mueve o redimensiona VARIOS objetos de una vez (Tarea 4b).
 
     `planes` es una lista de `(objeto, rect_nuevo)`, con los rectangulos
@@ -446,18 +446,38 @@ def mover_objetos(documento, numero_pagina, planes):
     la redaccion del banner se llevaba la figura chica ya recolocada,
     y la forma movida quedaba pintada ENCIMA de todo (tapaba el texto
     blanco que tenia sobre ella).
+
+    TEXTO (`DISENO_MOVER_TEXTO.md`, Tarea 3): ANTES de la fase 1 se
+    prepara cada texto con `texto_movible.preparar_texto` (su HTML con la
+    fuente original y el cuadro donde cabe); si alguno no cabe, se lanza
+    `ValueError` sin haber tocado la pagina. En la fase 1 se borra con
+    `borrar_objeto` y en la fase 2 se escribe DESPUES de formas e
+    imagenes, para que quede encima (el titulo sigue sobre su banner).
+    Con `redimensionar=True` el texto se reacomoda al ancho nuevo.
+
+    Devuelve `{"bboxes": [...], "fuente_perdida": bool}`: el recuadro
+    final de cada plan, en el mismo orden (para texto, el que ocupan
+    sus renglones; para lo demas, el rectangulo pedido), y si algun texto
+    no pudo conservar su fuente original.
     """
     for objeto, _ in planes:
-        if objeto["tipo"] == "texto":
-            # Mover texto es la Tarea 3 de DISENO_MOVER_TEXTO.md.
-            raise ValueError("Todavia no se puede mover texto.")
         if not objeto["movible"]:
             raise ValueError(
                 "Este objeto no se puede mover: es una forma que no es un "
-                "rectangulo simple o una imagen girada."
+                "rectangulo simple, una imagen girada o un texto girado."
             )
     if not planes:
-        return
+        return {"bboxes": [], "fuente_perdida": False}
+
+    # Los textos se preparan ANTES de borrar nada: despues ya no existen,
+    # y si alguno no cabe la pagina debe quedar intacta.
+    preparados = {}
+    for indice, (objeto, rect_nuevo) in enumerate(planes):
+        if objeto["tipo"] == "texto":
+            preparados[indice] = preparar_texto(
+                documento, documento[numero_pagina], fitz.Rect(objeto["bbox"]),
+                fitz.Rect(rect_nuevo), redimensionar,
+            )
 
     # El orden de pintado de las formas se anota ANTES de la fase 1,
     # porque ahi se borran de la pagina.
@@ -486,6 +506,22 @@ def mover_objetos(documento, numero_pagina, planes):
             xref=objeto["xref"],
             keep_proportion=False,
         )
+    # ...y al final los textos, encima de todo.
+    for indice in sorted(preparados):
+        escribir_texto(documento[numero_pagina], preparados[indice])
+
+    bboxes = []
+    for indice, (_, rect_nuevo) in enumerate(planes):
+        if indice in preparados:
+            bboxes.append(fitz.Rect(preparados[indice]["bbox"]))
+        else:
+            bboxes.append(fitz.Rect(rect_nuevo))
+    return {
+        "bboxes": bboxes,
+        "fuente_perdida": any(
+            not preparado["fuente_original"] for preparado in preparados.values()
+        ),
+    }
 
 
 def mover_objeto(pagina, objeto, rect_nuevo):
@@ -508,7 +544,7 @@ def mover_objeto(pagina, objeto, rect_nuevo):
     `movible`: una forma que no es un rectangulo simple o una imagen
     girada.
     """
-    mover_objetos(pagina.parent, pagina.number, [(objeto, rect_nuevo)])
+    return mover_objetos(pagina.parent, pagina.number, [(objeto, rect_nuevo)])
 
 
 # ---------------------------------------------------------------------

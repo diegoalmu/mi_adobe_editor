@@ -1737,8 +1737,8 @@ class EditorPDF(QMainWindow):
         if not self._seleccion_movible():
             self.statusBar().showMessage(
                 "Esta seleccion tiene objetos que no se pueden mover "
-                "(formas que no son rectangulos simples o imagenes "
-                "giradas): no se movio nada.",
+                "(formas que no son rectangulos simples, imagenes o "
+                "textos girados): no se movio nada.",
                 5000,
             )
             return
@@ -1768,17 +1768,31 @@ class EditorPDF(QMainWindow):
             # (primero se borran todos, despues se colocan todos; ver
             # objetos.mover_objetos y la trampa 3 del diseno).
             planes = list(zip(objetos_seleccion, rects_finales))
-            objetos.mover_objetos(self.documento, numero_pagina, planes)
+            resultado = objetos.mover_objetos(
+                self.documento, numero_pagina, planes,
+                redimensionar=arrastre["modo"] == "redimensionar",
+            )
             # Trampa 4: el rectangulo PEDIDO no es el real (difiere
-            # fracciones de punto). Primero se anota el pedido y
+            # fracciones de punto). Primero se anota el que devolvio
+            # mover_objetos (para texto, el que ocupan sus renglones) y
             # despues se refina con `bbox_real` de la pagina pedida de
             # nuevo, para que el contorno punteado y el SIGUIENTE
             # movimiento usen la posicion REAL (no la pedida).
-            for objeto, rect_nuevo in planes:
-                objeto["bbox"] = fitz.Rect(rect_nuevo)
+            for objeto, bbox_nuevo in zip(objetos_seleccion, resultado["bboxes"]):
+                objeto["bbox"] = fitz.Rect(bbox_nuevo)
             pagina_nueva = self.documento[numero_pagina]
             for objeto in objetos_seleccion:
                 objeto["bbox"] = objetos.bbox_real(pagina_nueva, objeto)
+        except ValueError as error:
+            # Un texto que no cabe (DISENO_MOVER_TEXTO.md, Tarea 3):
+            # mover_objetos avisa ANTES de tocar la pagina. Igual se
+            # revierte por seguridad, y el cambio no queda para deshacer.
+            self._revertir_cambio_fallido()
+            if "no cabe" in str(error):
+                self.statusBar().showMessage("El texto no cabe en ese tamaño", 5000)
+            else:
+                QMessageBox.critical(self, "No se pudo mover", str(error))
+            return
         except Exception as error:
             # fallo DESPUES de tocar el PDF: se revierte el documento
             # completo y el cambio fallido no queda ni para deshacer
@@ -1788,7 +1802,12 @@ class EditorPDF(QMainWindow):
 
         self.redibujar_pagina_individual(numero_pagina)
         self.refrescar_recuadros_pagina(numero_pagina)
-        if len(objetos_seleccion) == 1:
+        if resultado["fuente_perdida"]:
+            # Aviso del diseno: no es un dialogo y no detiene nada.
+            self.statusBar().showMessage(
+                "No se pudo conservar la fuente original de este texto", 5000
+            )
+        elif len(objetos_seleccion) == 1:
             self.statusBar().showMessage(
                 f"Se movio 1 {objetos_seleccion[0]['tipo']}", 5000
             )

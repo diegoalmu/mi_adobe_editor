@@ -194,7 +194,7 @@ redimensionar a la mitad del ancho deja más renglones.
 > reescribió con el comportamiento nuevo (lo pide este diseño). Hasta
 > la Tarea 3, `mover_objetos` rechazaba el texto con `ValueError`.
 
-### Tarea 3 — Mover y redimensionar texto con el ratón
+### Tarea 3 ✅ — Mover y redimensionar texto con el ratón
 
 - `mover_objetos` con texto (fases de arriba); con un solo párrafo, los
   cuadritos cambian el cuadro con `redimensionar=True`.
@@ -205,6 +205,13 @@ redimensionar a la mitad del ancho deja más renglones.
   deja más renglones; un no-cabe no deja paso de Deshacer.
 - 👁️ **Validación visual** con la ficha CTNW-500W: mover "CTNW-500W"
   con su banner; mover "Material"; angostar un párrafo largo.
+
+> ✅ Hecha en la sesión 45 (2026-12-26). `mover_objetos` recibe
+> `redimensionar` y devuelve `{"bboxes", "fuente_perdida"}`: para el
+> texto, el recuadro que ocupan sus renglones (medido con
+> `texto_movible.caja_escrita`), para que el contorno y el siguiente
+> movimiento usen el lugar real. El "no cabe" se avisa en la barra de
+> estado. Pendiente la 👁️ validación visual con la ficha.
 
 ### Tarea 4 — Documentación
 
