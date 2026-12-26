@@ -12,13 +12,15 @@ Construir, paso a paso y documentando todo el proceso (para portafolio y evidenc
 un programa de escritorio (Windows y Linux) capaz de:
 
 - [x] Abrir y visualizar PDFs (zoom, scroll continuo tipo Adobe)
-- [x] Editar texto que YA EXISTE en el PDF (edición tipo Word en línea: clic sobre el
+- [x] Editar texto que YA EXISTE en el PDF (edición tipo Word en línea: doble clic sobre el
   párrafo → cuadro editable con barra de formato; ver [DISENO_EDITOR_TEXTO.md](DISENO_EDITOR_TEXTO.md))
 - [x] Agregar texto nuevo, formas, y firma por imagen
 - [x] Resaltar, subrayar, tachar
 - [x] Deshacer y Rehacer (Ctrl+Z / Ctrl+Y, menú Editar, hasta 20 pasos)
 - [x] Seleccionar, mover, redimensionar y borrar imágenes y formas con el ratón (ver
   [DISENO_SELECCIONAR_OBJETOS.md](DISENO_SELECCIONAR_OBJETOS.md))
+- [x] Seleccionar, mover, redimensionar y borrar párrafos de texto conservando su
+  fuente original (ver [DISENO_MOVER_TEXTO.md](DISENO_MOVER_TEXTO.md))
 - [ ] Comentar (notas tipo "sticky note")
 - [x] Unir, dividir, reordenar (arrastrar o botones), rotar y eliminar páginas
 - [x] Rellenar los campos de formulario que ya trae el PDF (ver
@@ -51,7 +53,7 @@ estándar), se pone el nombre en la ventana "Nuevo campo" y el campo queda en la
 página con borde gris y sin relleno, seleccionado en el panel, con su paso de
 Deshacer/Rehacer y funcionando en cualquier visor al guardar. La **edición de texto tipo Word**
 está terminada y validada (plan [DISENO_EDITOR_TEXTO.md](DISENO_EDITOR_TEXTO.md),
-Tareas 0–6): clic sobre un párrafo → cuadro editable en línea con barra de formato
+Tareas 0–6): doble clic sobre un párrafo → cuadro editable en línea con barra de formato
 (tipografía, tamaño, negrita/cursiva/subrayado, color), sin abrir ventanas. También
 está terminado el **Deshacer y Rehacer** (plan [DISENO_DESHACER.md](DISENO_DESHACER.md),
 Tareas 1–4): menú Editar con Ctrl+Z / Ctrl+Y, que muestra qué se va a deshacer
@@ -60,7 +62,11 @@ terminado **seleccionar objetos** (plan
 [DISENO_SELECCIONAR_OBJETOS.md](DISENO_SELECCIONAR_OBJETOS.md), Tareas 1–5): con
 "Editar contenido", las imágenes y las formas de color se seleccionan con clic,
 Ctrl + clic o Ctrl + arrastrar, se mueven arrastrando, cambian de tamaño con sus
-8 cuadritos y se borran con Supr, cada cosa en un solo paso de `Ctrl+Z`. El
+8 cuadritos y se borran con Supr, cada cosa en un solo paso de `Ctrl+Z`. Y está
+terminado **mover texto** (plan [DISENO_MOVER_TEXTO.md](DISENO_MOVER_TEXTO.md),
+Tareas 1–4): los párrafos de texto se seleccionan, se mueven (solos o junto con su
+banner), cambian de ancho y se borran igual que las imágenes, conservando la fuente
+que trae el PDF; el editor de texto ahora se abre con doble clic. El
 programa ya está **empaquetado
 y probado como aplicación de escritorio en Linux** (ver [EMPAQUETADO.md](EMPAQUETADO.md)).
 
@@ -76,21 +82,19 @@ y probado como aplicación de escritorio en Linux** (ver [EMPAQUETADO.md](EMPAQU
 
 | Acción | Resultado |
 |---|---|
-| Clic sobre una imagen (VERDE) o forma (NARANJA) | La selecciona: contorno punteado y, si se puede mover, 8 cuadritos |
+| Clic sobre un párrafo (AZUL), una imagen (VERDE) o una forma (NARANJA) | Lo selecciona: contorno punteado y, si se puede mover, 8 cuadritos (sobre un banner con título se elige el título) |
 | Ctrl + clic | Agrega o quita un objeto de la selección |
-| Ctrl + arrastrar | Selecciona lo que quede completamente dentro del recuadro (también figuras chicas sin recuadro naranja) |
+| Ctrl + arrastrar | Selecciona lo que quede completamente dentro del recuadro (también párrafos y figuras chicas sin recuadro naranja): así se toma un banner con su título |
 | Arrastrar un objeto seleccionado | Mueve toda la selección |
-| Jalar un cuadrito | Cambia el tamaño: las esquinas conservan la proporción, los lados estiran |
+| Jalar un cuadrito | Cambia el tamaño: las esquinas conservan la proporción, los lados estiran. En un párrafo cambia el cuadro y el texto se reacomoda; el tamaño de letra no cambia |
 | Supr | Borra la selección |
-| Doble clic | En una imagen, menú Reemplazar/Eliminar; en una forma, cambio de color |
+| Doble clic | En un párrafo, el editor de texto en línea; en una imagen, menú Reemplazar/Eliminar; en una forma, cambio de color |
 | Esc o clic en vacío | Quita la selección |
-| Clic sobre un párrafo (AZUL) | Abre el editor de texto, igual que antes |
 
 #### 🖱️ Limitaciones conocidas de seleccionar objetos
 
-1. **El texto no se mueve con la forma:** al mover un banner, su título se queda
-   en su lugar (mover texto es el siguiente plan,
-   [DISENO_MOVER_TEXTO.md](DISENO_MOVER_TEXTO.md)).
+1. **El texto no se mueve solo con la forma:** para mover un banner con su título
+   hay que seleccionar los dos (Ctrl + arrastrar o Ctrl + clic).
 2. **Formas que no son un rectángulo simple** (letras de un logo, curvas, figuras
    compuestas) e **imágenes giradas** solo se seleccionan y se borran; no se mueven
    ni cambian de tamaño.
@@ -98,6 +102,20 @@ y probado como aplicación de escritorio en Linux** (ver [EMPAQUETADO.md](EMPAQU
    ella**; el programa avisa antes y pregunta si se continúa.
 4. **Una imagen encimada con otra pierde la franja encimada** al borrar o mover
    la otra; también se avisa antes.
+
+#### 🔤 Limitaciones conocidas de mover texto
+
+1. **La fuente incrustada suele traer solo las letras que usa el documento:**
+   para mover el mismo texto alcanza siempre. Si una fuente no se puede sacar del
+   PDF, el texto se escribe con una letra sin remates y la barra de estado avisa
+   "No se pudo conservar la fuente original de este texto".
+2. **El texto girado o vertical** se selecciona y se borra, pero no se mueve.
+3. **Las figuras con forma de letra** (por ejemplo "Ilumina ahorrando" o un logo)
+   no son texto: siguen siendo formas.
+4. Al mover, el **espacio entre renglones** lo pone el programa y puede quedar un
+   poco más junto que en el original.
+5. Si el texto no cabe en el cuadro nuevo, la barra de estado dice "El texto no
+   cabe en ese tamaño" y no se cambia nada.
 
 #### ✏️ Limitaciones conocidas de la edición de texto
 

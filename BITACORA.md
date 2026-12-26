@@ -2813,10 +2813,16 @@ corregir en `AGENTS.md` la nota de la Tarea 5 y empezar la Etapa 2
    - `tests/test_main_texto.py`: 4 pruebas más (mover un párrafo, banner
      y título juntos con el título encima, angostar deja más renglones,
      no-cabe sin paso de Deshacer).
+9. **Tarea 4 — documentación** (Diego la pidió después de la Tarea 3):
+   `README.md` (casilla del objetivo, "Estado actual", tabla "Cómo
+   seleccionar objetos" con párrafos y doble clic, y "Limitaciones
+   conocidas de mover texto"), `ROADMAP.md` (Fase 4 con la función
+   terminada y sus limitaciones) y `DISENO_MOVER_TEXTO.md` marcado como
+   completado.
 
 **Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
 0 nuevos. **pytest** → 181/181 tras la Tarea 1 y 186/186 tras la
-Tarea 2 y 190/190 tras la Tarea 3. Un commit y push por tarea. Commit en
+Tarea 2 y 190/190 tras las Tareas 3 y 4. Un commit y push por tarea. Commit en
 `estandarizar` y push a GitHub (los pidió Diego). Sin `wsl --shutdown`
 ni cambios a tareas programadas.
 
@@ -2829,7 +2835,8 @@ ni cambios a tareas programadas.
 - 👁️ Diego: la lista de revisión a ojo de las Tareas 2 y 3 (ficha
   CTNW-500W: clic/doble clic en texto, mover "CTNW-500W" con su banner,
   mover "Material", angostar un párrafo largo).
-- Etapa 2: `DISENO_MOVER_TEXTO.md`, Tarea 4 (documentación).
+- `AGENTS.md` sigue nombrando `DISENO_MOVER_TEXTO.md` como plan vigente;
+  cambiarlo cuando Diego elija el siguiente plan (no se tocó).
 
 ---
 

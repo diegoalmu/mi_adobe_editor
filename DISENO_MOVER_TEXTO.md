@@ -1,5 +1,12 @@
 # 🔤 Diseño — Mover, redimensionar y borrar texto
 
+> **✅ COMPLETADO (Tareas 1–4, 2026-12-26).** Párrafos como objetos:
+> clic selecciona, doble clic edita, Ctrl + clic / Ctrl + arrastrar los
+> incluyen, arrastrar mueve (solos o con su banner, en un solo
+> `Ctrl+Z`), los cuadritos cambian el ancho, Supr borra, con la fuente
+> original del PDF. Falta la 👁️ validación visual de Diego con la ficha
+> CTNW-500W (lista en `BITACORA.md`, sesión 45).
+
 > Continúa `DISENO_SELECCIONAR_OBJETOS.md`: los párrafos de texto (los
 > recuadros AZULES de "Editar contenido") se vuelven objetos como las
 > imágenes y las formas. Mismo método: diseño primero, tareas pequeñas
@@ -213,7 +220,7 @@ redimensionar a la mitad del ancho deja más renglones.
 > movimiento usen el lugar real. El "no cabe" se avisa en la barra de
 > estado. Pendiente la 👁️ validación visual con la ficha.
 
-### Tarea 4 — Documentación
+### Tarea 4 ✅ — Documentación
 
 README, ROADMAP, BITÁCORA, este diseño marcado como completado, y las
 limitaciones: fuente incrustada con solo las letras del documento,

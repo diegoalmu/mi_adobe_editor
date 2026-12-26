@@ -38,8 +38,12 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
   cuadritos cambian el tamaño, Supr borra, doble clic abre el menú de antes y Esc
   quita la selección; cada cambio es un solo paso de Deshacer. También se corrigió
   "Eliminar imagen", que borraba la imagen de todas las páginas donde se repetía
-- [ ] Siguiente: mover, redimensionar y borrar párrafos de texto igual que las
-  imágenes (plan `DISENO_MOVER_TEXTO.md`, diseñado, sin código todavía)
+- [x] Mover, redimensionar y borrar párrafos de texto igual que las imágenes (plan
+  `DISENO_MOVER_TEXTO.md`, Tareas 1–4): clic selecciona el párrafo, doble clic abre
+  el editor en línea, Ctrl incluye párrafos (banner + título se mueven juntos),
+  arrastrar mueve, los cuadritos cambian el ancho y el texto se reacomoda, Supr
+  borra; el texto conserva la fuente incrustada del PDF, su tamaño, color, negrita
+  y cursiva. Falta la validación visual de Diego con la ficha CTNW-500W
 - **Limitaciones conocidas de la edición de texto:**
   1. El texto no empuja a los párrafos de abajo; si no cabe en el espacio libre, el
      programa avisa y el usuario reduce la letra o divide el texto. Funciona mejor
@@ -50,12 +54,20 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
   4. La fuente original del PDF no se conserva; se usa una de las 5 tipografías de
      la lista (Arial, Times New Roman, Calibri, Verdana, Courier New).
 - **Limitaciones conocidas de seleccionar objetos:**
-  1. El texto encima de una forma no se mueve con ella.
+  1. El texto encima de una forma no se mueve con ella, salvo que se seleccionen
+     los dos.
   2. Las formas que no son un rectángulo simple y las imágenes giradas solo se
      seleccionan y se borran (no se mueven ni cambian de tamaño).
   3. Borrar o mover una forma borra los dibujos que están completamente dentro
      de ella (con aviso antes).
   4. Una imagen encimada con otra pierde la franja encimada (con aviso antes).
+- **Limitaciones conocidas de mover texto:**
+  1. La fuente incrustada suele traer solo las letras que usa el documento (para
+     mover el mismo texto alcanza); si no se puede sacar, se usa `sans-serif` y se
+     avisa en la barra de estado.
+  2. El texto girado o vertical se selecciona y se borra, pero no se mueve.
+  3. Las figuras con forma de letra (logo, "Ilumina ahorrando") no son texto.
+  4. El espacio entre renglones al mover puede quedar un poco más junto.
 
 ## Fase 5 — Formularios ✅ (completada, partes 1 y 2)
 - [x] Detectar campos de formulario existentes y rellenarlos (plan `DISENO_FORMULARIOS.md`,
