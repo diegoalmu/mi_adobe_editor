@@ -145,7 +145,7 @@ Tecnoled.
 
 ## 📋 Tareas (en orden, una por sesión de OpenCode)
 
-### Tarea 1 — `app/texto_movible.py` (sin ventanas)
+### Tarea 1 ✅ — `app/texto_movible.py` (sin ventanas)
 
 Las funciones de arriba. **Pruebas** (`tests/test_texto_movible.py`):
 mover un párrafo de dos renglones deja el mismo texto en el lugar
@@ -156,6 +156,22 @@ se conserva (`span["font"]` igual); con un cuadro donde nada cabe,
 `ValueError` sin cambiar la página; `rect_que_cabe` crece lo mínimo;
 `desfase` corrige la posición (diferencia menor a 0.5 pt);
 redimensionar a la mitad del ancho deja más renglones.
+
+> ✅ Hecha en la sesión 45 (2026-12-26). Ajustes al implementarla:
+> - `rect_que_cabe` recibe `renglones` (opcional): al MOVER solo sirve
+>   un cuadro donde el texto quede en los mismos renglones (si no,
+>   `insert_htmlbox` partiría un renglón en dos al crecer el alto).
+> - Las fuentes van en un `fitz.Archive()` **en memoria**
+>   (`archivo.add((bytes, "fpdf0.ttf"))`), sin carpeta temporal.
+> - `borrar_texto` redacta **renglón por renglón**, solo la franja
+>   central de cada uno, para no alcanzar letras de un renglón vecino
+>   cuyo `bbox` se encima con el del párrafo.
+> - `preparar_texto` / `escribir_texto` separan el cálculo (que puede
+>   fallar) de la escritura, para que `mover_objetos` (Tarea 3) prepare
+>   todos los textos en la fase 1 antes de borrar nada.
+> - El interlineado al mover lo pone `insert_htmlbox` (en la prueba,
+>   16.8 pt contra 18 pt del original): los renglones quedan un poco
+>   más juntos. Se revisa en la validación visual de la Tarea 3.
 
 ### Tarea 2 — Párrafos en la selección (clic, doble clic, Ctrl, Supr)
 

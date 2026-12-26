@@ -2760,6 +2760,47 @@ push a GitHub (los pidió Diego).
 
 ---
 
+## Sesión 45 — 2026-12-26
+
+**Objetivo de la sesión:** Retomar desde `1460c70` (Etapa 1 en GitHub),
+corregir en `AGENTS.md` la nota de la Tarea 5 y empezar la Etapa 2
+(`DISENO_MOVER_TEXTO.md`) con su Tarea 1: `app/texto_movible.py`.
+
+**Actividades realizadas:**
+1. **`AGENTS.md`:** el plan vigente ya no dice que falta la Tarea 5 de
+   `DISENO_SELECCIONAR_OBJETOS.md` (ese diseño está completo).
+2. **`app/texto_movible.py` (nuevo, sin Qt):** `normalizar_fuente`
+   (trampa 7), `bloques_de_texto`, `spans_de_parrafo`, `es_movible`,
+   `html_de_parrafo` (fuente original extraída del PDF, en un
+   `fitz.Archive` en memoria), `contar_renglones`, `rect_que_cabe`
+   (trampa 5, con `renglones` opcional para no partir renglones al
+   mover), `desfase` (trampa 6), `borrar_texto` (solo texto, renglón
+   por renglón), `preparar_texto`, `escribir_texto` y `mover_texto`
+   (`ValueError` sin tocar la página si algo falla).
+3. **`tests/test_texto_movible.py` (nuevo):** 15 pruebas con PDFs en
+   memoria y fuente incrustada: mover, fuente conservada, vecino a 2 pt
+   intacto, banner sin pixeles blancos, no-cabe sin cambios,
+   `rect_que_cabe` mínimo, `desfase` < 0.5 pt, redimensionar a la mitad
+   deja más renglones, borrar solo el párrafo.
+4. **`DISENO_MOVER_TEXTO.md`:** Tarea 1 marcada ✅ con los ajustes
+   hechos al implementarla.
+5. **`BITACORA.md`:** esta entrada (Sesión 45).
+
+**Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
+0 nuevos. **pytest** → 181/181 en verde (166 + 15). Commit en
+`estandarizar` y push a GitHub (los pidió Diego). Sin `wsl --shutdown`
+ni cambios a tareas programadas.
+
+**Pendiente:**
+- 👁️ Diego (de la sesión 44): revisar que la ayuda de "Editar contenido"
+  se vea completa en la barra de estado.
+- El interlineado al mover queda un poco más junto que el original
+  (16.8 pt contra 18 pt en la prueba); revisarlo en la validación
+  visual de la Tarea 3.
+- Etapa 2: `DISENO_MOVER_TEXTO.md`, Tarea 2 (párrafos en la selección).
+
+---
+
 <!-- Copia el bloque de abajo cada vez que trabajemos una nueva sesión -->
 <!--
 ## Sesión N — YYYY-MM-DD
