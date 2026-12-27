@@ -2863,13 +2863,26 @@ tipo "sticky note".
    `texto_de_nota_en` y en `EtiquetaPDF` el globo con el texto al pasar
    el ratón; ayuda de la barra de estado. `tests/test_main_notas.py`
    (nuevo, 7 pruebas).
+6. **Tarea 3 — documentación:** `README.md` (casilla "Comentar",
+   "Estado actual", tabla "Cómo usar las notas" y sus limitaciones),
+   `ROADMAP.md` (Fase 2) y `DISENO_NOTAS.md` marcado como completado.
 
 **Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
 0 nuevos. **pytest** → 198/198 tras la Tarea 1 y 205/205 tras la
-Tarea 2.
+Tarea 2 y tras la Tarea 3. Un commit y push por tarea.
 
 **Pendiente:**
-- Tarea 3 de `DISENO_NOTAS.md` (documentación).
+- 👁️ Diego — lista única de revisión a ojo:
+  - Mover texto (ficha CTNW-500W): ayuda de "Editar contenido" completa;
+    clic en texto = contorno con 8 cuadritos y doble clic lo edita;
+    Ctrl + arrastrar banner + título y moverlos juntos (título encima,
+    misma letra); mover "Material" sin perder letras vecinas; angostar
+    un párrafo largo; si los renglones movidos quedan feos de juntos;
+    `Ctrl+Z` en un paso.
+  - Notas: el ícono amarillo aparece donde se da clic; el globo con el
+    texto al pasar el ratón; cambiar y borrar (texto vacío); que se vean
+    en Chrome/Edge/Acrobat al guardar.
+- Siguiente del ROADMAP: sello/timbre (Fase 2) o lo que elija Diego.
 
 ---
 

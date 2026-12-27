@@ -1,5 +1,10 @@
 # 🗒️ Diseño — Notas (comentarios tipo "sticky note")
 
+> **✅ COMPLETADO (Tareas 1–3, 2026-12-26).** Herramienta "Nota
+> (comentario)": crear, leer (globo), cambiar y borrar notas, cada cosa
+> en un paso de `Ctrl+Z`. Falta la 👁️ validación visual de Diego (lista
+> en `BITACORA.md`, sesión 46).
+
 > Siguiente pendiente del `ROADMAP.md` (Fase 2: "notas/comentarios tipo
 > sticky note") y primera casilla sin marcar del README ("Comentar").
 > Mismo método que los demás planes: diseño primero, tareas pequeñas
@@ -102,7 +107,7 @@ borra; `Ctrl+Z` la regresa; `texto_de_nota_en` da el texto sobre el
 > `EtiquetaPDF`; 7 pruebas en `tests/test_main_notas.py`. Aceptar sin
 > cambiar el texto tampoco deja paso de Deshacer.
 
-### Tarea 3 — Documentación
+### Tarea 3 ✅ — Documentación
 
 README (casilla, estado actual, cómo usar las notas y sus límites),
 ROADMAP, BITÁCORA y este diseño marcado como completado.

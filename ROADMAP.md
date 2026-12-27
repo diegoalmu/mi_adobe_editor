@@ -13,7 +13,12 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
 - Agregar texto libre sobre la página
 - Dibujar formas (rectángulo, círculo, línea)
 - Firma por imagen (se carga un PNG/JPG y se coloca arrastrando un cuadro)
-- [ ] Pendiente: notas/comentarios tipo "sticky note", sello/timbre
+- [x] Notas/comentarios tipo "sticky note" (plan `DISENO_NOTAS.md`, Tareas 1–3):
+  herramienta "Nota (comentario)": clic crea, clic sobre una nota cambia su texto
+  (vacío = borrar), globo con el texto al pasar el ratón; un paso de Deshacer por
+  cambio. Limitaciones: no se mueven ni cambian de color/ícono; sin autor, fecha,
+  respuestas ni lista. Falta la validación visual de Diego
+- [ ] Pendiente: sello/timbre
 
 ## Fase 3 — Edición de páginas ✅ (completado)
 - Unir varios PDFs en uno

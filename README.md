@@ -21,7 +21,7 @@ un programa de escritorio (Windows y Linux) capaz de:
   [DISENO_SELECCIONAR_OBJETOS.md](DISENO_SELECCIONAR_OBJETOS.md))
 - [x] Seleccionar, mover, redimensionar y borrar párrafos de texto conservando su
   fuente original (ver [DISENO_MOVER_TEXTO.md](DISENO_MOVER_TEXTO.md))
-- [ ] Comentar (notas tipo "sticky note")
+- [x] Comentar (notas tipo "sticky note"; ver [DISENO_NOTAS.md](DISENO_NOTAS.md))
 - [x] Unir, dividir, reordenar (arrastrar o botones), rotar y eliminar páginas
 - [x] Rellenar los campos de formulario que ya trae el PDF (ver
   [DISENO_FORMULARIOS.md](DISENO_FORMULARIOS.md))
@@ -66,7 +66,10 @@ Ctrl + clic o Ctrl + arrastrar, se mueven arrastrando, cambian de tamaño con su
 terminado **mover texto** (plan [DISENO_MOVER_TEXTO.md](DISENO_MOVER_TEXTO.md),
 Tareas 1–4): los párrafos de texto se seleccionan, se mueven (solos o junto con su
 banner), cambian de ancho y se borran igual que las imágenes, conservando la fuente
-que trae el PDF; el editor de texto ahora se abre con doble clic. El
+que trae el PDF; el editor de texto ahora se abre con doble clic. También están
+las **notas** (plan [DISENO_NOTAS.md](DISENO_NOTAS.md), Tareas 1–3): con la
+herramienta "Nota (comentario)" un clic pone una nota amarilla, un clic sobre
+ella cambia su texto y al pasar el ratón se lee. El
 programa ya está **empaquetado
 y probado como aplicación de escritorio en Linux** (ver [EMPAQUETADO.md](EMPAQUETADO.md)).
 
@@ -116,6 +119,23 @@ y probado como aplicación de escritorio en Linux** (ver [EMPAQUETADO.md](EMPAQU
    poco más junto que en el original.
 5. Si el texto no cabe en el cuadro nuevo, la barra de estado dice "El texto no
    cabe en ese tamaño" y no se cambia nada.
+
+#### 🗒️ Cómo usar las notas (herramienta "Nota (comentario)")
+
+| Acción | Resultado |
+|---|---|
+| Clic en un lugar vacío | Abre una ventana para escribir la nota (varios renglones); al aceptar queda el ícono amarillo |
+| Clic sobre una nota | Abre su texto para corregirlo; si lo dejas vacío y aceptas, la nota se borra |
+| Pasar el ratón sobre una nota (cualquier herramienta) | Muestra su texto en un globo |
+| `Ctrl+Z` | Deshace la nota agregada, cambiada o borrada (un paso cada una) |
+
+Las notas son anotaciones estándar de PDF: Acrobat, Chrome y Edge las muestran
+igual.
+
+#### 🗒️ Limitaciones conocidas de las notas
+
+1. No se mueven arrastrándolas ni se cambia su color o su ícono.
+2. No guardan autor ni fecha visibles, y no hay respuestas ni lista de notas.
 
 #### ✏️ Limitaciones conocidas de la edición de texto
 
