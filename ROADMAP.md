@@ -114,7 +114,11 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
 - [x] OCR de PDFs escaneados (ocrmypdf + Tesseract, español e inglés)
 - [x] Exportar PDF a Word (.docx) con `pdf2docx`
 - [x] Exportar páginas a imágenes (PNG)
-- [ ] Pendiente: exportar a Excel (.xlsx) si hay tablas
+- [x] Exportar las tablas a Excel (.xlsx) (plan `DISENO_EXCEL.md`, Tareas 1–3): Archivo →
+  "Exportar tablas a Excel (.xlsx)...", una hoja por tabla ("Pág 1 - Tabla 1"),
+  primera fila en negrita, números/dinero/porcentajes como número. Limitaciones:
+  solo tablas con texto real (OCR antes si es escaneado); tablas sin líneas pueden
+  no verse; celdas combinadas quedan vacías. Falta la validación visual de Diego
 - [ ] Pendiente: importar imágenes/Word y convertir a PDF
 
 ## Fase 7 — Seguridad (parcialmente completado)

@@ -2936,13 +2936,16 @@ Mismo método: un commit por tarea y una sola lista de revisión al final.
    primero las tablas (sin tablas avisa y no pregunta dónde guardar),
    agrega `.xlsx` si falta y dice cuántas guardó;
    `tests/test_main_excel.py` (nuevo, 4 pruebas).
+5. **Excel, Tarea 3 — documentación:** `README.md` (casilla, "Estado
+   actual", limitaciones; la línea de "Pendientes" ya no menciona notas
+   ni Excel), `ROADMAP.md` (Fase 6) y `DISENO_EXCEL.md` completado.
 
 **Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
 0 nuevos. **pytest** → 228/228 tras la Tarea 1 de Excel y 232/232 tras
 la Tarea 2.
 
 **Pendiente:**
-- Excel, Tarea 3 (documentación).
+- Crear PDF desde imágenes o Word (`DISENO_CONVERTIR_A_PDF.md`).
 
 ---
 

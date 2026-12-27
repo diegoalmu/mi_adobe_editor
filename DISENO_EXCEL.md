@@ -1,5 +1,8 @@
 # 📊 Diseño — Exportar las tablas del PDF a Excel
 
+> **✅ COMPLETADO (Tareas 1–3, 2026-12-27).** Falta la 👁️ validación
+> visual de Diego (lista en `BITACORA.md`, sesión 47).
+
 > Pendiente de la Fase 6 del `ROADMAP.md` ("exportar a Excel (.xlsx) si
 > hay tablas"). Diego la eligió el 2026-12-27 junto con "convertir
 > imágenes o Word a PDF" (`DISENO_CONVERTIR_A_PDF.md`) y autorizó
@@ -58,7 +61,7 @@ reemplazada: crea el archivo; sin tablas avisa y no lo crea; cancelar
 no hace nada. 👁️ **Validación visual:** abrir el `.xlsx` en Excel o
 LibreOffice con una ficha real.
 
-### Tarea 3 — Documentación
+### Tarea 3 ✅ — Documentación
 
-README, ROADMAP, BITÁCORA, `requirements.txt` ya trae `openpyxl` desde
-la Tarea 1, y este diseño marcado como completado.
+README, ROADMAP, BITÁCORA y este diseño marcado como completado
+(`requirements.txt` ya trae `openpyxl` desde la Tarea 1).

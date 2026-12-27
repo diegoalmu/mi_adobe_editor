@@ -30,6 +30,7 @@ un programa de escritorio (Windows y Linux) capaz de:
   [DISENO_CREAR_CAMPOS.md](DISENO_CREAR_CAMPOS.md))
 - [x] Exportar PDF a imágenes
 - [x] Convertir PDF → Word (.docx)
+- [x] Exportar las tablas del PDF a Excel (.xlsx) (ver [DISENO_EXCEL.md](DISENO_EXCEL.md))
 - [x] OCR (convertir PDFs escaneados en texto editable/buscable)
 - [ ] Redactar/tachar información sensible de forma permanente (distinto de "editar texto")
 - [ ] Firmar digitalmente con certificado (por ahora: firma por imagen, no criptográfica)
@@ -73,7 +74,10 @@ herramienta "Nota (comentario)" un clic pone una nota amarilla, un clic sobre
 ella cambia su texto y al pasar el ratón se lee. Y los **sellos** (plan
 [DISENO_SELLOS.md](DISENO_SELLOS.md), Tareas 1–3): "Sello de texto" (APROBADO,
 PAGADO… o un texto propio) y "Sello de imagen" (un PNG o JPG), que otros visores
-reconocen como sellos. El
+reconocen como sellos. También se pueden **exportar las tablas a Excel** (plan
+[DISENO_EXCEL.md](DISENO_EXCEL.md), Tareas 1–3): Archivo → "Exportar tablas a Excel
+(.xlsx)..." guarda cada tabla del PDF en su propia hoja, con los números y el dinero
+como números para poder sumarlos. El
 programa ya está **empaquetado
 y probado como aplicación de escritorio en Linux** (ver [EMPAQUETADO.md](EMPAQUETADO.md)).
 
@@ -161,6 +165,16 @@ pueden mover y seleccionar.
 2. No ponen la fecha solos: si la quieres, escríbela como texto propio.
 3. El sello de imagen pide el archivo cada vez.
 
+#### 📊 Limitaciones conocidas de exportar tablas a Excel
+
+1. Solo se reconocen tablas con **texto real**: un PDF escaneado necesita primero
+   Archivo → Hacer PDF buscable (OCR).
+2. Las tablas **sin ninguna línea** (solo texto alineado) pueden no reconocerse.
+3. Las **celdas combinadas** quedan como celdas vacías junto a la que tiene el texto.
+4. Se convierten a número los números, el dinero ("$1,234.50") y los porcentajes
+   ("15%"); las claves ("CTNW-500W"), las fechas y los números con ceros a la
+   izquierda ("007") quedan como texto.
+
 #### ✏️ Limitaciones conocidas de la edición de texto
 
 1. El texto no empuja a los párrafos de abajo; si no cabe en el espacio libre, el
@@ -189,9 +203,8 @@ pueden mover y seleccionar.
 7. **No se aplana el formulario**: al guardar, los campos siguen siendo campos y
    se pueden seguir llenando en otro visor (Edge, Chrome, Acrobat).
 
-Pendientes: notas "sticky note", redacción permanente, firma con certificado,
-exportar a Excel, generar el `.exe` de Windows, ícono propio y la documentación
-final de portafolio (Fase 9).
+Pendientes: redacción permanente, firma con certificado, generar el `.exe` de
+Windows, ícono propio y la documentación final de portafolio (Fase 9).
 
 ## 🛠️ Tecnología usada
 
