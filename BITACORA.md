@@ -2839,7 +2839,7 @@ ni cambios a tareas programadas.
 
 ---
 
-## Sesión 46 — 2026-12-27
+## Sesión 46 — 2026-12-26
 
 **Objetivo de la sesión:** Diego pidió seguir con lo siguiente del
 `ROADMAP.md` sin pararse (un commit por tarea y una sola lista de
@@ -2854,12 +2854,22 @@ tipo "sticky note".
 3. **Tarea 1 — `app/notas.py` (nuevo, sin Qt):** `listar_notas`,
    `nota_en_punto`, `crear_nota`, `cambiar_texto_nota` (vacío = borrar)
    y `borrar_nota`; `tests/test_notas.py` (nuevo, 8 pruebas).
+4. **Corrección:** la Sesión 46 y `DISENO_NOTAS.md` decían 2026-12-27
+   (hora UTC); `date +%F` da 2026-12-26.
+5. **Tarea 2 — herramienta "Nota (comentario)"** en `app/main.py`:
+   en el desplegable después de "Texto libre"; `poner_o_editar_nota`
+   (clic en vacío crea, clic en una nota la cambia, vacío la borra; un
+   paso de Deshacer por cambio, nada si se cancela o no cambia);
+   `texto_de_nota_en` y en `EtiquetaPDF` el globo con el texto al pasar
+   el ratón; ayuda de la barra de estado. `tests/test_main_notas.py`
+   (nuevo, 7 pruebas).
 
 **Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
-0 nuevos. **pytest** → 198/198 tras la Tarea 1.
+0 nuevos. **pytest** → 198/198 tras la Tarea 1 y 205/205 tras la
+Tarea 2.
 
 **Pendiente:**
-- Tarea 2 de `DISENO_NOTAS.md`.
+- Tarea 3 de `DISENO_NOTAS.md` (documentación).
 
 ---
 

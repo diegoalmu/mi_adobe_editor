@@ -36,7 +36,7 @@ from PySide6.QtWidgets import (
     QApplication, QMainWindow, QLabel, QScrollArea, QToolBar, QFileDialog,
     QMessageBox, QComboBox, QInputDialog, QLineEdit, QRubberBand, QStatusBar,
     QWidget, QVBoxLayout, QDialog, QListWidget, QListWidgetItem, QPushButton,
-    QHBoxLayout, QAbstractItemView, QDoubleSpinBox, QCheckBox,
+    QHBoxLayout, QAbstractItemView, QDoubleSpinBox, QCheckBox, QToolTip,
     QColorDialog, QFormLayout,
 )
 from PySide6.QtGui import (
@@ -61,6 +61,7 @@ from formularios import (
     rect_para_campo, sugerir_nombre, validar_nombre_nuevo,
 )
 from historial import HistorialCambios
+import notas
 import objetos
 import texto_movible
 from panel_formularios import PanelFormularios
@@ -317,8 +318,10 @@ class EtiquetaPDF(QLabel):
     def mouseMoveEvent(self, evento):
         punto = evento.position().toPoint()
         if self.punto_inicio is None:
-            # Sin boton presionado: solo cambia el cursor (Tarea 4)
+            # Sin boton presionado: solo cambia el cursor (Tarea 4) y
+            # muestra el texto de la nota que este debajo (DISENO_NOTAS.md)
             self._actualizar_cursor(punto)
+            self._actualizar_globo_de_nota(evento, punto)
             return
         if self.arrastando:
             # Tarea 4: mientras se arrastra solo se dibuja el contorno
@@ -378,6 +381,16 @@ class EtiquetaPDF(QLabel):
         punto = evento.position().toPoint()
         self.doble_clic.emit(self.numero_pagina, QRect(punto, QSize()))
 
+    def _actualizar_globo_de_nota(self, evento, punto):
+        """Muestra en un globo el texto de la nota bajo el raton, o lo quita."""
+        if self.editor is None:
+            return
+        texto = self.editor.texto_de_nota_en(self.numero_pagina, punto)
+        if texto:
+            QToolTip.showText(evento.globalPosition().toPoint(), texto, self)
+        elif QToolTip.isVisible():
+            QToolTip.hideText()
+
     def _actualizar_cursor(self, punto):
         """Tarea 4: cursor de mover o de redimensionar al pasar por encima.
 
@@ -424,6 +437,7 @@ class EditorPDF(QMainWindow):
         "Subrayar",
         "Tachar",
         "Texto libre",
+        "Nota (comentario)",
         "Rectangulo",
         "Linea",
         "Circulo",
@@ -918,6 +932,7 @@ class EditorPDF(QMainWindow):
             "Subrayar": "Arrastra el mouse sobre el texto que quieras subrayar.",
             "Tachar": "Arrastra el mouse sobre el texto que quieras tachar.",
             "Texto libre": "Arrastra un cuadro donde quieras escribir texto nuevo.",
+            "Nota (comentario)": "Clic donde quieras una nota para escribirla; clic sobre una nota para cambiar su texto (si lo dejas vacio, se borra). Pasa el raton sobre una nota para leerla.",
             "Rectangulo": "Arrastra para dibujar un rectangulo.",
             "Linea": "Arrastra desde el inicio hasta el final de la linea.",
             "Circulo": "Arrastra para dibujar un circulo/ovalo.",
@@ -1176,6 +1191,15 @@ class EditorPDF(QMainWindow):
             self._seleccionar_campo_en_punto(numero_pagina, rect_pdf)
             return
 
+        # Notas tipo "sticky note" (DISENO_NOTAS.md, Tarea 2): un clic
+        # crea una nota o cambia la que ya esta ahi. Se salen ANTES del
+        # bloque de anotaciones: el paso de Deshacer se registra solo si
+        # el usuario acepta la ventana con un cambio real.
+        if herramienta == "Nota (comentario)":
+            punto = rect_pdf.tl + (rect_pdf.br - rect_pdf.tl) * 0.5
+            self.poner_o_editar_nota(numero_pagina, punto)
+            return
+
         # Crear campos de formulario nuevos (DISENO_CREAR_CAMPOS.md,
         # Tarea 3): se salen ANTES del bloque de anotaciones y no
         # entran en el diccionario `descripcion_cambio`. La copia de
@@ -1269,6 +1293,75 @@ class EditorPDF(QMainWindow):
             if descripcion_cambio is not None:
                 self._revertir_cambio_fallido()
             QMessageBox.critical(self, "No se pudo agregar la anotacion", str(error))
+
+    # ---------------------------------------------------------------
+    # NOTAS TIPO "STICKY NOTE" (DISENO_NOTAS.md, Tarea 2)
+    # ---------------------------------------------------------------
+
+    def poner_o_editar_nota(self, numero_pagina, punto):
+        """Clic con la herramienta "Nota (comentario)" en `punto` (PDF).
+
+        Sobre una nota abre su texto para cambiarlo (vacio = borrarla);
+        en otro lugar abre la ventana para escribir una nota nueva.
+        Cancelar, o aceptar sin cambiar nada, no toca el documento ni
+        deja paso de Deshacer. Cada cambio es UN paso de Deshacer.
+        """
+        if self.documento is None:
+            return
+        pagina = self.documento[numero_pagina]
+        nota = notas.nota_en_punto(pagina, punto)
+        texto_actual = nota["texto"] if nota is not None else ""
+        titulo = "Cambiar nota" if nota is not None else "Nota nueva"
+        texto, ok = QInputDialog.getMultiLineText(
+            self, titulo,
+            "Texto de la nota (dejalo vacio para borrarla):"
+            if nota is not None else "Escribe la nota:",
+            texto_actual,
+        )
+        if not ok:
+            return
+        if nota is None and not texto.strip():
+            return  # nota nueva vacia: no se crea nada
+        if nota is not None and texto == texto_actual:
+            return  # sin cambios: no se registra nada
+
+        if nota is None:
+            descripcion = "Agregar nota"
+        elif not texto.strip():
+            descripcion = "Borrar nota"
+        else:
+            descripcion = "Cambiar nota"
+        self.registrar_cambio(descripcion)
+        try:
+            pagina = self.documento[numero_pagina]
+            if nota is None:
+                notas.crear_nota(pagina, punto, texto)
+            else:
+                notas.cambiar_texto_nota(pagina, nota["xref"], texto)
+        except Exception as error:
+            self._revertir_cambio_fallido()
+            QMessageBox.critical(self, "No se pudo guardar la nota", str(error))
+            return
+        self.redibujar_pagina_individual(numero_pagina)
+        self.statusBar().showMessage(
+            {"Agregar nota": "Nota agregada", "Cambiar nota": "Nota cambiada",
+             "Borrar nota": "Nota borrada"}[descripcion],
+            5000,
+        )
+
+    def texto_de_nota_en(self, numero_pagina, punto_pixeles):
+        """El texto de la nota bajo el raton (pixeles del visor), o None.
+
+        Lo usa la EtiquetaPDF para mostrar el globo con el texto al pasar
+        el raton por encima de una nota, con cualquier herramienta.
+        """
+        if self.documento is None or not 0 <= numero_pagina < len(self.documento):
+            return None
+        punto = fitz.Point(punto_pixeles.x() / self.zoom, punto_pixeles.y() / self.zoom)
+        nota = notas.nota_en_punto(self.documento[numero_pagina], punto, margen=0)
+        if nota is None:
+            return None
+        return nota["texto"]
 
     # ---------------------------------------------------------------
     # SELECCION DE OBJETOS (DISENO_SELECCIONAR_OBJETOS.md, Tarea 3):

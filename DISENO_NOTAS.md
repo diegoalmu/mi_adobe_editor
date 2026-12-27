@@ -5,7 +5,7 @@
 > Mismo método que los demás planes: diseño primero, tareas pequeñas
 > con pruebas y validación visual de Diego al final.
 >
-> Diego pidió (2026-12-27) seguir con el ROADMAP sin pararse; las
+> Diego pidió (2026-12-26) seguir con el ROADMAP sin pararse; las
 > decisiones marcadas con 🤖 las tomó Claude con el comportamiento de
 > Acrobat como referencia, y Diego las puede cambiar en la revisión.
 
@@ -85,10 +85,10 @@ es `ValueError` sin cambiar la página; un punto en la orilla deja el
 ícono dentro; `nota_en_punto` encuentra la de encima y `None` lejos;
 cambiar el texto; texto vacío la borra; borrar una de dos deja la otra.
 
-> ✅ Hecha en la sesión 45 (2026-12-27): 8 pruebas, además una que
+> ✅ Hecha en la sesión 45 (2026-12-26): 8 pruebas, además una que
 > comprueba que el ícono se dibuja.
 
-### Tarea 2 — Herramienta "Nota (comentario)" en la ventana
+### Tarea 2 ✅ — Herramienta "Nota (comentario)" en la ventana
 
 **Pruebas** (offscreen, con `getMultiLineText` reemplazado): clic en
 vacío crea la nota y deja "Agregar nota" en Deshacer; cancelar no deja
@@ -96,6 +96,11 @@ nada; clic sobre la nota abre su texto y lo cambia; vaciar el texto la
 borra; `Ctrl+Z` la regresa; `texto_de_nota_en` da el texto sobre el
 ícono y `None` lejos.
 👁️ **Validación visual.**
+
+> ✅ Hecha en la sesión 46 (2026-12-26): `poner_o_editar_nota` y
+> `texto_de_nota_en` en `EditorPDF`, `_actualizar_globo_de_nota` en
+> `EtiquetaPDF`; 7 pruebas en `tests/test_main_notas.py`. Aceptar sin
+> cambiar el texto tampoco deja paso de Deshacer.
 
 ### Tarea 3 — Documentación
 
