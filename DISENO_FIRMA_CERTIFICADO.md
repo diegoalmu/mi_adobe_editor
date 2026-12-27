@@ -67,13 +67,18 @@ contraseña, pareja, vigencia), `datos_del_certificado(firmante)`
 ✅ Hecho: 12 pruebas en `tests/test_firma_certificado.py`. 🤖 Si ya hay
 firmas, el campo nuevo se llama `Firma2`, `Firma3`…
 
-### Tarea 2 — Herramienta y ventana
+### Tarea 2 — Herramienta y ventana ✅
 
 `DialogoFirmaCertificado` (nuevo `app/dialogo_firma_certificado.py`),
 herramienta en el desplegable, guardar como archivo nuevo y abrirlo,
 aviso al guardar con firmas. **Pruebas** offscreen. 👁️ **Validación
 visual** con la e.firma real de Diego: firmar, abrir en Acrobat y ver
 que la firma aparece como válida (y el certificado del SAT).
+✅ Hecho: 14 pruebas (`tests/test_dialogo_firma_certificado.py` y
+`tests/test_main_firma_certificado.py`). 🤖 El nombre sugerido es
+`<original>_firmado.pdf`; no deja guardar el firmado encima del PDF
+abierto; se firma el documento tal como se ve (con cambios sin
+guardar) y antes se ofrece aplicar las marcas de redacción.
 
 ### Tarea 3 — Documentación
 

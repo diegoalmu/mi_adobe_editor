@@ -3018,9 +3018,16 @@ Siguiente del `ROADMAP.md` en orden: Fase 7, redacción permanente.
    el RFC escrito como texto en el certificado; se maneja sin tronar y
    se confirmará con la e.firma real.
 
+7. **Firma con certificado, Tarea 2:** herramienta "Firmar con
+   certificado" (clic = recuadro de 200 × 60 pt; o se arrastra),
+   ventana `app/dialogo_firma_certificado.py` (e.firma o `.p12`,
+   contraseña con puntos que se borra al firmar, motivo), el firmado se
+   guarda como archivo nuevo y se abre, y "Guardar" / "Guardar como"
+   preguntan antes de invalidar las firmas. 14 pruebas.
+
 **Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
 0 nuevos. **pytest** → 251/251 tras la Tarea 1 y 257/257 tras las
-Tareas 2 y 3. Firma, Tarea 1: 269/269, pyright igual (40).
+Tareas 2 y 3. Firma, Tarea 1: 269/269; Tarea 2: 283/283; pyright igual (40).
 
 **Pendiente:**
 - 👁️ Diego: con un PDF real, marcar con la herramienta, buscar un texto

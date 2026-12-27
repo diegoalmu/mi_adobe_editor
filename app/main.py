@@ -47,6 +47,7 @@ from PySide6.QtCore import (
     Qt, QRect, QSize, QPoint, Signal, QTranslator, QLibraryInfo, QLocale,
 )
 
+from dialogo_firma_certificado import DialogoFirmaCertificado
 from dialogo_nuevo_campo import DialogoNuevoCampo
 from editor_texto import (
     BarraFormato, EditorTextoInline, calcular_altura_editor,
@@ -62,6 +63,7 @@ from formularios import (
 )
 from historial import HistorialCambios
 import convertir_a_pdf
+import firma_certificado
 import notas
 import objetos
 import redaccion
@@ -449,6 +451,7 @@ class EditorPDF(QMainWindow):
         "Linea",
         "Circulo",
         "Firma (imagen)",
+        "Firmar con certificado",
         "Crear campo de texto",
         "Crear casilla",
         "Crear campo de firma",
@@ -953,6 +956,7 @@ class EditorPDF(QMainWindow):
             "Linea": "Arrastra desde el inicio hasta el final de la linea.",
             "Circulo": "Arrastra para dibujar un circulo/ovalo.",
             "Firma (imagen)": "Arrastra un cuadro donde quieras colocar tu firma (cargala antes con 'Cargar firma...').",
+            "Firmar con certificado": "Clic (o arrastra un cuadro) donde quieras ver la firma; elige tu e.firma (.cer + .key) o tu .p12 y la contrasena. El PDF firmado se guarda en un archivo nuevo.",
             "Crear campo de texto": "Arrastra un cuadro (o da un clic) donde quieras el campo de texto; en la ventana que se abre pones su nombre.",
             "Crear casilla": "Arrastra un cuadro (o da un clic) donde quieras la casilla; en la ventana que se abre pones su nombre.",
             "Crear campo de firma": "Arrastra un cuadro (o da un clic) donde quieras el campo de firma; en la ventana que se abre pones su nombre.",
@@ -1280,6 +1284,13 @@ class EditorPDF(QMainWindow):
             self.marcar_o_quitar_redaccion(numero_pagina, rect_pixeles, rect_pdf)
             return
 
+        # Firma digital con certificado (DISENO_FIRMA_CERTIFICADO.md,
+        # Tarea 2): no es una anotacion ni deja paso de Deshacer; el
+        # resultado se guarda en un archivo NUEVO y se abre.
+        if herramienta == "Firmar con certificado":
+            self.firmar_con_certificado(numero_pagina, rect_pdf)
+            return
+
         # Sellos de texto y de imagen (DISENO_SELLOS.md, Tarea 2): igual
         # que las notas, se salen ANTES del bloque de anotaciones y el
         # paso de Deshacer se registra solo si hay un cambio real.
@@ -1591,6 +1602,97 @@ class EditorPDF(QMainWindow):
         if respuesta == QMessageBox.StandardButton.Yes:
             return self.aplicar_redacciones(preguntar=False)
         return True
+
+    # ---------------------------------------------------------------
+    # FIRMA CON CERTIFICADO (DISENO_FIRMA_CERTIFICADO.md, Tarea 2)
+    # ---------------------------------------------------------------
+
+    # Tamano (pt) del recuadro de la firma cuando solo se da un clic.
+    TAMANO_FIRMA_CERTIFICADO = (200, 60)
+
+    def recuadro_de_firma(self, numero_pagina, rect_pdf):
+        """El recuadro donde se vera la firma: el arrastrado o, con un clic,
+        200 x 60 pt centrados en el clic, sin salirse de la pagina."""
+        assert self.documento is not None
+        pagina = self.documento[numero_pagina].rect
+        ancho, alto = self.TAMANO_FIRMA_CERTIFICADO
+        if rect_pdf.width >= sellos.LADO_MINIMO_ARRASTRE and rect_pdf.height >= sellos.LADO_MINIMO_ARRASTRE:
+            return fitz.Rect(rect_pdf) & pagina
+        centro = rect_pdf.tl + (rect_pdf.br - rect_pdf.tl) * 0.5
+        x0 = min(max(centro.x - ancho / 2, 0), max(pagina.width - ancho, 0))
+        y0 = min(max(centro.y - alto / 2, 0), max(pagina.height - alto, 0))
+        return fitz.Rect(x0, y0, x0 + ancho, y0 + alto) & pagina
+
+    def firmar_con_certificado(self, numero_pagina, rect_pdf):
+        """Pide el certificado, firma y guarda el PDF firmado en un archivo nuevo.
+
+        Se firma el documento tal como se ve (con los cambios sin
+        guardar). El archivo original no se toca; el firmado se abre en
+        el editor. Cancelar en cualquier paso no cambia nada.
+        """
+        if self.documento is None:
+            return
+        documento = self.documento
+        recuadro = self.recuadro_de_firma(numero_pagina, rect_pdf)
+        if not self._confirmar_redacciones_antes_de_guardar():
+            return
+        dialogo = DialogoFirmaCertificado(self)
+        if dialogo.exec() != QDialog.DialogCode.Accepted or dialogo.firmante is None:
+            return
+        if self.ruta_actual:
+            base, _ = os.path.splitext(self.ruta_actual)
+            sugerido = base + "_firmado.pdf"
+        else:
+            sugerido = "documento_firmado.pdf"
+        ruta, _ = QFileDialog.getSaveFileName(
+            self, "Guardar PDF firmado como", sugerido, "Archivos PDF (*.pdf)"
+        )
+        if not ruta:
+            return
+        if not ruta.lower().endswith(".pdf"):
+            ruta += ".pdf"
+        if self.ruta_actual and os.path.abspath(ruta) == os.path.abspath(self.ruta_actual):
+            QMessageBox.warning(
+                self, "Elige otro nombre",
+                "El PDF firmado se guarda en un archivo nuevo: elige un nombre "
+                "distinto al del PDF abierto.",
+            )
+            return
+        self.statusBar().showMessage("Firmando, espera un momento...")
+        QApplication.processEvents()
+        try:
+            firmado = firma_certificado.firmar_pdf(
+                documento.tobytes(garbage=3, deflate=True),
+                dialogo.firmante, numero_pagina, recuadro, dialogo.motivo,
+            )
+            with open(ruta, "wb") as archivo:
+                archivo.write(firmado)
+        except Exception as error:
+            self.statusBar().clearMessage()
+            QMessageBox.critical(self, "No se pudo firmar", str(error))
+            return
+        if self.editor_texto_inline is not None:
+            self.cancelar_edicion_texto()
+        self.cargar_documento(fitz.open(ruta), ruta)
+        self.statusBar().showMessage(
+            f"PDF firmado y guardado en {ruta}. Si lo cambias y lo guardas, "
+            "la firma deja de ser valida.", 10000,
+        )
+
+    def _confirmar_guardar_con_firmas(self):
+        """Antes de guardar un PDF con firmas digitales, avisa que se invalidan.
+
+        Devuelve False si el usuario prefiere no guardar.
+        """
+        if self.documento is None or not firma_certificado.tiene_firmas(self.documento):
+            return True
+        respuesta = QMessageBox.question(
+            self, "PDF firmado",
+            "Este PDF tiene firmas digitales. Si lo guardas, las firmas dejan "
+            "de ser validas (Acrobat dira que el documento cambio despues de "
+            "firmarse). ¿Guardar de todos modos?",
+        )
+        return respuesta == QMessageBox.StandardButton.Yes
 
     # ---------------------------------------------------------------
     # SELLOS DE TEXTO Y DE IMAGEN (DISENO_SELLOS.md, Tarea 2)
@@ -3307,6 +3409,9 @@ class EditorPDF(QMainWindow):
         # Marcas de redaccion sin aplicar (DISENO_REDACCION.md, Tarea 2)
         if not self._confirmar_redacciones_antes_de_guardar():
             return
+        # Firmas digitales que se invalidan (DISENO_FIRMA_CERTIFICADO.md)
+        if not self._confirmar_guardar_con_firmas():
+            return
         ruta_destino, _ = QFileDialog.getSaveFileName(self, "Guardar como", "", "Archivos PDF (*.pdf)")
         if not ruta_destino:
             return
@@ -3332,6 +3437,9 @@ class EditorPDF(QMainWindow):
             return
         # Marcas de redaccion sin aplicar (DISENO_REDACCION.md, Tarea 2)
         if not self._confirmar_redacciones_antes_de_guardar():
+            return
+        # Firmas digitales que se invalidan (DISENO_FIRMA_CERTIFICADO.md)
+        if not self._confirmar_guardar_con_firmas():
             return
         try:
             carpeta = os.path.dirname(self.ruta_actual) or "."
