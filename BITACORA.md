@@ -2931,12 +2931,18 @@ Mismo método: un commit por tarea y una sola lista de revisión al final.
    `nombre_de_hoja` y `guardar_tablas_en_excel` (una hoja por tabla,
    primera fila en negrita, ancho de columnas);
    `tests/test_tablas_excel.py` (nuevo, 6 pruebas).
+4. **Excel, Tarea 2 — menú Archivo → "Exportar tablas a Excel
+   (.xlsx)..."** (`exportar_tablas_a_excel` en `app/main.py`): busca
+   primero las tablas (sin tablas avisa y no pregunta dónde guardar),
+   agrega `.xlsx` si falta y dice cuántas guardó;
+   `tests/test_main_excel.py` (nuevo, 4 pruebas).
 
 **Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
-0 nuevos. **pytest** → 228/228 tras la Tarea 1 de Excel.
+0 nuevos. **pytest** → 228/228 tras la Tarea 1 de Excel y 232/232 tras
+la Tarea 2.
 
 **Pendiente:**
-- Excel, Tarea 2 (menú).
+- Excel, Tarea 3 (documentación).
 
 ---
 

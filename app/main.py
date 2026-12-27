@@ -64,6 +64,7 @@ from historial import HistorialCambios
 import notas
 import objetos
 import sellos
+import tablas_excel
 import texto_movible
 from panel_formularios import PanelFormularios
 
@@ -552,6 +553,7 @@ class EditorPDF(QMainWindow):
         self.agregar_a_menu(menu_archivo, "Guardar como...", self.guardar_como)
         menu_archivo.addSeparator()
         self.agregar_a_menu(menu_archivo, "Convertir a Word (.docx)...", self.convertir_a_word)
+        self.agregar_a_menu(menu_archivo, "Exportar tablas a Excel (.xlsx)...", self.exportar_tablas_a_excel)
         self.agregar_a_menu(menu_archivo, "Hacer PDF buscable (OCR)...", self.hacer_ocr)
         menu_archivo.addSeparator()
         self.agregar_a_menu(menu_archivo, "Cerrar documento", self.cerrar_documento)
@@ -3205,6 +3207,54 @@ class EditorPDF(QMainWindow):
         finally:
             if ruta_temporal and os.path.exists(ruta_temporal):
                 os.remove(ruta_temporal)
+
+    def exportar_tablas_a_excel(self):
+        """Guarda las tablas del PDF actual (con sus cambios) en un .xlsx (DISENO_EXCEL.md, Tarea 2).
+
+        Primero busca las tablas: si no hay ninguna avisa y no pregunta
+        donde guardar. Despues pide la ruta (agrega `.xlsx` si falta) y
+        dice cuantas tablas guardo.
+        """
+        if self.documento is None:
+            QMessageBox.information(self, "Aviso", "Primero abre un PDF.")
+            return
+        self.statusBar().showMessage("Buscando tablas, espera un momento...")
+        QApplication.processEvents()
+        try:
+            tablas = tablas_excel.tablas_del_documento(self.documento)
+        except Exception as error:
+            self.statusBar().clearMessage()
+            QMessageBox.critical(self, "No se pudieron leer las tablas", str(error))
+            return
+        self.statusBar().clearMessage()
+        if not tablas:
+            QMessageBox.information(
+                self, "Sin tablas",
+                "No se encontraron tablas en este PDF.\n\n"
+                "Solo se reconocen tablas con texto real; si el PDF es "
+                "escaneado, primero usa Archivo -> Hacer PDF buscable (OCR). "
+                "Las tablas sin ninguna linea pueden no reconocerse.",
+            )
+            return
+
+        ruta_destino, _ = QFileDialog.getSaveFileName(
+            self, "Guardar tablas en Excel", "", "Libros de Excel (*.xlsx)"
+        )
+        if not ruta_destino:
+            return
+        if not ruta_destino.lower().endswith(".xlsx"):
+            ruta_destino += ".xlsx"
+        try:
+            tablas_excel.guardar_tablas_en_excel(tablas, ruta_destino)
+        except Exception as error:
+            QMessageBox.critical(self, "No se pudo guardar el Excel", str(error))
+            return
+        cuantas = "1 tabla" if len(tablas) == 1 else f"{len(tablas)} tablas"
+        self.statusBar().showMessage(f"Se guardaron {cuantas} en Excel.", 5000)
+        QMessageBox.information(
+            self, "Listo",
+            f"Se guardaron {cuantas} (una hoja por tabla) en:\n{ruta_destino}",
+        )
 
     def hacer_ocr(self):
         """

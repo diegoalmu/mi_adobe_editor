@@ -50,7 +50,7 @@ página; dos tablas en dos páginas → dos hojas con su nombre; números,
 dinero y porcentaje como número y claves como texto; negrita en la
 primera fila; sin tablas, `ValueError` y sin archivo; celdas vacías.
 
-### Tarea 2 — Menú "Exportar tablas a Excel"
+### Tarea 2 ✅ — Menú "Exportar tablas a Excel"
 
 Pide dónde guardar (agrega `.xlsx` si falta), exporta y dice cuántas
 tablas guardó. **Pruebas** offscreen con la ventana de guardar
