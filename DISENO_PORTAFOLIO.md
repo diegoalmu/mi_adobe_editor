@@ -1,4 +1,4 @@
-# 📚 Diseño — Documentación final para portafolio (Fase 9)
+# 📚 Diseño — Documentación final para portafolio (Fase 9) ✅ COMPLETADO
 
 > Fase 9 del `ROADMAP.md`. Diego revisó la lista de la Fase 7 y pidió
 > seguir con el editor el 2026-12-27; el `.exe` y el ícono (Fase 8) se
@@ -48,7 +48,7 @@ con `tests/` y "Cómo se construyó". 🤖 El README en inglés agrega un
 "Quick start" de 3 comandos porque las guías de instalación están en
 español.
 
-### Tarea 3 — Cierre
+### Tarea 3 — Cierre ✅
 
 `ROADMAP.md` (Fase 9), `BITACORA.md`, `AGENTS.md` y este diseño marcado
 como completado.

@@ -152,17 +152,17 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
 - [ ] Pendiente: generar y probar el `.exe` en una PC con Windows de verdad (esto no se puede hacer desde Linux)
 - [ ] Pendiente: ícono propio del programa (por ahora usa el ícono genérico de PDF)
 
-## Fase 9 — Documentación final para portafolio
-- Manual de usuario
-- Capturas de pantalla de cada función
-- Video demo corto
-- README final pulido para GitHub, **bilingüe**: `README.md` en inglés (lo
-  primero que ve quien llega al repo público) y `README.es.md` en español, con
-  un enlace entre los dos; descripción y temas del repo en GitHub en inglés.
-  El README aclara que el código y los comentarios están en español (se
-  quedan así a propósito: no se traduce el código)
-- Reordenar el README: el párrafo de "Estado actual" se volvió un bloque muy
-  largo; y quitar la nota vieja que dice que la carpeta `tests/` no existe
+## Fase 9 — Documentación final para portafolio (parcialmente completado)
+- [x] Manual de usuario (`MANUAL_DE_USUARIO.md`, plan `DISENO_PORTAFOLIO.md`):
+  menús, herramientas, cada función con sus tablas de uso y limitaciones, atajos
+- [x] README bilingüe: `README.md` en inglés y `README.es.md` en español, con
+  enlace entre los dos; aclara que el código y los comentarios están en español
+- [x] README reordenado: "Estado actual" en 4 puntos, tabla de funciones, las
+  tablas de uso y limitaciones pasaron al manual; quitada la nota vieja de `tests/`
+- [ ] Pendiente (Diego): capturas de pantalla de cada función (el manual marca
+  dónde va cada una con `<!-- captura: ... -->`)
+- [ ] Pendiente (Diego): video demo corto
+- [ ] Pendiente (Diego): descripción y temas del repo en GitHub, en inglés
 
 ## Futuro — Interfaz en dos idiomas (diseño aparte, sin fecha)
 - Que la ventana salga en inglés o español según el idioma del sistema, con el

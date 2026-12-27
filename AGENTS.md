@@ -21,7 +21,8 @@ Licencia AGPL-3.0. Código y comentarios en español.
   sin avisar que corta la sesión del agente.
 - Entorno virtual: `venv/` (Linux). Usar SIEMPRE `venv/bin/python`,
   nunca el `python3` del sistema ni `pip` global.
-- Plan vigente: `DISENO_PORTAFOLIO.md` (Fase 9 del ROADMAP; los planes
+- Plan vigente: ninguno abierto. `DISENO_PORTAFOLIO.md` (Fase 9) está
+  completo; faltan capturas, video y la página de GitHub (Diego). Los planes
   anteriores están completos y Diego revisó la lista de la Fase 7 el
   2026-12-27; el `.exe` y el ícono de la Fase 8 quedan para después)
 

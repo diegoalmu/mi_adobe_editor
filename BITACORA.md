@@ -3059,19 +3059,28 @@ para portafolio.
 2. **Diseño de la Fase 9:** `DISENO_PORTAFOLIO.md` (manual de usuario,
    README bilingüe y README más corto; capturas y video quedan para
    Diego).
-
 3. **Fase 9, Tarea 1:** `MANUAL_DE_USUARIO.md` con 11 secciones
    (primeros pasos, ventana, menús, herramientas, cada función con sus
    tablas de uso y limitaciones, atajos) y marcas para las capturas.
-
 4. **Fase 9, Tarea 2:** `README.es.md` (el README en español,
    reordenado y más corto, sin la nota vieja de `tests/`) y `README.md`
    en inglés, con enlace entre los dos y al manual.
+5. **Fase 9, Tarea 3 — cierre:** `ROADMAP.md` (Fase 9 con casillas),
+   `AGENTS.md` y `DISENO_PORTAFOLIO.md` completado.
 
-**Resultado:**
+**Resultado:** documentación de portafolio lista en texto: manual de
+usuario y README bilingüe. Solo cambiaron archivos `.md`; **pytest** →
+283/283 y **pyright** → 40 (los mismos ruidos), sin cambios de código.
 
 **Pendiente:**
-- Tareas 1–3 de `DISENO_PORTAFOLIO.md`.
+- 👁️ Diego: leer `README.md` (inglés), `README.es.md` y
+  `MANUAL_DE_USUARIO.md` en GitHub y corregir lo que no suene bien.
+- Diego: capturas de pantalla (marcas `<!-- captura: ... -->` en el
+  manual y los README), video demo, descripción y temas del repo en
+  GitHub.
+- Fase 8: `.exe` de Windows (desde un Claude Code en Windows) e ícono
+  propio (diseño de Diego). Al empaquetar, probar que la firma con
+  certificado funcione (pyHanko es nueva).
 
 ---
 
