@@ -3064,6 +3064,10 @@ para portafolio.
    (primeros pasos, ventana, menús, herramientas, cada función con sus
    tablas de uso y limitaciones, atajos) y marcas para las capturas.
 
+4. **Fase 9, Tarea 2:** `README.es.md` (el README en español,
+   reordenado y más corto, sin la nota vieja de `tests/`) y `README.md`
+   en inglés, con enlace entre los dos y al manual.
+
 **Resultado:**
 
 **Pendiente:**

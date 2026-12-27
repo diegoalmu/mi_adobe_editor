@@ -38,10 +38,15 @@ atajos de teclado y limitaciones (las que hoy están en el README).
 ✅ Hecho: 11 secciones; las tablas de uso y limitaciones del README se
 copiaron tal cual (en la Tarea 2 se quitan del README).
 
-### Tarea 2 — `README.es.md` y `README.md` en inglés
+### Tarea 2 — `README.es.md` y `README.md` en inglés ✅
 
 `README.es.md`: el README actual reordenado y más corto, con enlace al
 manual. `README.md`: la misma información en inglés.
+✅ Hecho: tabla de funciones por área, "Estado actual" en 4 puntos,
+tecnología completa (openpyxl, LibreOffice, pyHanko, pytest), estructura
+con `tests/` y "Cómo se construyó". 🤖 El README en inglés agrega un
+"Quick start" de 3 comandos porque las guías de instalación están en
+español.
 
 ### Tarea 3 — Cierre
 

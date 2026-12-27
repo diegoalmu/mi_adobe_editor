@@ -24,7 +24,7 @@ Cómo usar cada función del editor. Para instalarlo, ver
 ## 1. Primeros pasos
 
 1. Abre el programa (en Windows con `iniciar.bat`; en Linux con el lanzador
-   del menú o `venv/bin/python app/main.py`).
+   del menú o `./iniciar.sh`).
 2. **Archivo → Abrir PDF...** y elige el archivo. Si tiene contraseña, el
    programa la pide.
 3. Elige una herramienta en el desplegable **Herramienta** de la barra de
