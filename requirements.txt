@@ -15,3 +15,7 @@ ocrmypdf>=17.11.0
 # Exportar las tablas del PDF a Excel (.xlsx) (DISENO_EXCEL.md;
 # autorizada por Diego el 2026-12-27)
 openpyxl>=3.1.5
+
+# Firma digital con certificado: e.firma del SAT (.cer + .key) o .p12/.pfx
+# (DISENO_FIRMA_CERTIFICADO.md; autorizada por Diego el 2026-12-27)
+pyHanko>=0.38.2

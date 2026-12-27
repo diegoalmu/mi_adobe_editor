@@ -3009,17 +3009,26 @@ Siguiente del `ROADMAP.md` en orden: Fase 7, redacción permanente.
 5. **Redacción, Tarea 3 — documentación:** `README.md`, `ROADMAP.md` y
    `DISENO_REDACCION.md` completado.
 
+6. **Firma con certificado, diseño y Tarea 1:** Diego autorizó
+   `pyHanko`. `DISENO_FIRMA_CERTIFICADO.md` y `app/firma_certificado.py`:
+   cargar e.firma (`.cer` + `.key`) o `.p12` revisando contraseña,
+   pareja y vigencia; firmar con recuadro visible en español; saber si
+   un PDF ya tiene firmas y verificarlas. 12 pruebas con certificados
+   generados en la prueba. Hallazgo: el validador de pyHanko no entiende
+   el RFC escrito como texto en el certificado; se maneja sin tronar y
+   se confirmará con la e.firma real.
+
 **Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
 0 nuevos. **pytest** → 251/251 tras la Tarea 1 y 257/257 tras las
-Tareas 2 y 3.
+Tareas 2 y 3. Firma, Tarea 1: 269/269, pyright igual (40).
 
 **Pendiente:**
 - 👁️ Diego: con un PDF real, marcar con la herramienta, buscar un texto
   (RFC o teléfono) con "Buscar texto para redactar", aplicar, guardar
   y comprobar en Chrome/Acrobat que el texto ya no se puede seleccionar
   ni copiar; que al guardar con marcas sin aplicar salga la pregunta.
-- Firma digital con certificado (Fase 7): necesita una librería nueva
-  (permiso de Diego).
+- Firma digital con certificado: Tareas 2 (herramienta y ventana) y 3
+  (documentación).
 
 ---
 
