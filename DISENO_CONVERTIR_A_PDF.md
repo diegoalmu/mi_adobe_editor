@@ -1,5 +1,9 @@
 # 📄 Diseño — Crear un PDF desde imágenes o desde Word
 
+> **✅ COMPLETADO (Tareas 1–3, 2026-12-27).** Falta la 👁️ validación
+> visual de Diego (lista en `BITACORA.md`, sesión 47) y que Diego
+> instale LibreOffice para probar la parte de Word.
+
 > Pendiente de la Fase 6 del `ROADMAP.md` ("importar imágenes/Word y
 > convertir a PDF"). Diego la eligió el 2026-12-27 y autorizó instalar
 > LibreOffice para la parte de Word. Las decisiones marcadas con 🤖 las
@@ -59,7 +63,7 @@ Abren el PDF nuevo en el editor. **Pruebas** offscreen con las
 ventanas reemplazadas. 👁️ **Validación visual:** fotos verticales y
 horizontales; una cotización en Word.
 
-### Tarea 3 — Documentación
+### Tarea 3 ✅ — Documentación
 
 README, ROADMAP, BITÁCORA, `INSTALACION_LINUX.md` / `INSTALACION_WINDOWS.md`
 (LibreOffice opcional) y este diseño marcado como completado.

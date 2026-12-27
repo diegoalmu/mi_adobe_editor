@@ -2953,14 +2953,33 @@ Mismo método: un commit por tarea y una sola lista de revisión al final.
    el archivo); el PDF nuevo se abre sin nombre (`_abrir_pdf_nuevo`).
    `tests/test_main_convertir_a_pdf.py` (nuevo, 5 pruebas; 1 se salta
    sin LibreOffice).
+8. **Crear PDF, Tarea 3 — documentación:** `README.md` (casilla,
+   "Estado actual", limitaciones), `ROADMAP.md` (Fase 6 completa),
+   `INSTALACION_LINUX.md` (Paso 5.5b, LibreOffice opcional),
+   `INSTALACION_WINDOWS.md` y `DISENO_CONVERTIR_A_PDF.md` completado.
 
 **Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
-0 nuevos. **pytest** → 228/228 tras la Tarea 1 de Excel y 232/232 tras
-la Tarea 2.
+0 nuevos. **pytest** → 228 (Excel T1), 232 (Excel T2 y T3), 238 y 242
+pasan con 1 y 2 saltadas (Crear PDF T1 y T2/T3: las de LibreOffice real
+se saltan hasta que esté instalado). Un commit y push por tarea.
 
 **Pendiente:**
-- Crear PDF desde imágenes o Word (`DISENO_CONVERTIR_A_PDF.md`).
-
+- 🔧 Diego: instalar LibreOffice con
+  `sudo apt install libreoffice-writer-nogui -y` y correr
+  `venv/bin/python -m pytest -v tests/test_convertir_a_pdf.py tests/test_main_convertir_a_pdf.py`
+  (las 2 pruebas saltadas deben pasar).
+- 👁️ Diego — se suma a la lista de la Sesión 46 (mover texto, notas,
+  sellos):
+  - Excel: exportar las tablas de una ficha o cotización real y abrir el
+    `.xlsx` en Excel o LibreOffice (una hoja por tabla, encabezado en
+    negrita, precios como número que se pueden sumar, claves como texto).
+  - Crear PDF desde imágenes: fotos verticales y horizontales (cada una
+    en su página carta, sin deformarse), y luego "Guardar como".
+  - Crear PDF desde Word: una cotización en `.docx` (que se vea igual
+    que en Word), y el aviso si LibreOffice no estuviera.
+- Siguiente del ROADMAP: lo que elija Diego (Fase 7: redacción
+  permanente o firma con certificado; Fase 8/9: `.exe` de Windows,
+  ícono, documentación de portafolio).
 ---
 
 <!-- Copia el bloque de abajo cada vez que trabajemos una nueva sesión -->

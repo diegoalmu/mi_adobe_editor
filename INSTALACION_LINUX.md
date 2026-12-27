@@ -97,6 +97,20 @@ sudo apt install tesseract-ocr tesseract-ocr-spa ghostscript -y
 - `ghostscript`: herramienta que usa `ocrmypdf` por dentro para procesar las
   páginas del PDF.
 
+## Paso 5.5b — LibreOffice para "Crear PDF desde Word" (opcional)
+
+Archivo → "Crear PDF desde Word..." usa LibreOffice por dentro, sin abrir su
+ventana. Solo hace falta si vas a convertir documentos de Word:
+
+```bash
+sudo apt install libreoffice-writer-nogui -y
+```
+
+`libreoffice-writer-nogui` es la versión sin ventanas del procesador de textos
+de LibreOffice (la más ligera). Si no está instalado, el programa avisa con este
+mismo comando; todo lo demás funciona igual. "Crear PDF desde imagenes" no lo
+necesita.
+
 ## Paso 5.6 — Si usas Windows con WSL2 (Debian 13 dentro de Windows 11)
 
 Desde diciembre de 2026 el proyecto vive en WSL2: Debian 13 corriendo dentro de

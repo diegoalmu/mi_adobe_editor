@@ -31,6 +31,7 @@ un programa de escritorio (Windows y Linux) capaz de:
 - [x] Exportar PDF a imágenes
 - [x] Convertir PDF → Word (.docx)
 - [x] Exportar las tablas del PDF a Excel (.xlsx) (ver [DISENO_EXCEL.md](DISENO_EXCEL.md))
+- [x] Crear un PDF desde imágenes o desde Word (ver [DISENO_CONVERTIR_A_PDF.md](DISENO_CONVERTIR_A_PDF.md))
 - [x] OCR (convertir PDFs escaneados en texto editable/buscable)
 - [ ] Redactar/tachar información sensible de forma permanente (distinto de "editar texto")
 - [ ] Firmar digitalmente con certificado (por ahora: firma por imagen, no criptográfica)
@@ -77,7 +78,11 @@ PAGADO… o un texto propio) y "Sello de imagen" (un PNG o JPG), que otros visor
 reconocen como sellos. También se pueden **exportar las tablas a Excel** (plan
 [DISENO_EXCEL.md](DISENO_EXCEL.md), Tareas 1–3): Archivo → "Exportar tablas a Excel
 (.xlsx)..." guarda cada tabla del PDF en su propia hoja, con los números y el dinero
-como números para poder sumarlos. El
+como números para poder sumarlos. Y se puede **crear un PDF desde imágenes o desde
+Word** (plan [DISENO_CONVERTIR_A_PDF.md](DISENO_CONVERTIR_A_PDF.md), Tareas 1–3):
+Archivo → "Crear PDF desde imagenes..." pone cada imagen en su página tamaño carta y
+"Crear PDF desde Word..." convierte con LibreOffice (opcional, ver
+[INSTALACION_LINUX.md](INSTALACION_LINUX.md)); el PDF nuevo se abre en el editor. El
 programa ya está **empaquetado
 y probado como aplicación de escritorio en Linux** (ver [EMPAQUETADO.md](EMPAQUETADO.md)).
 
@@ -174,6 +179,16 @@ pueden mover y seleccionar.
 4. Se convierten a número los números, el dinero ("$1,234.50") y los porcentajes
    ("15%"); las claves ("CTNW-500W"), las fechas y los números con ceros a la
    izquierda ("007") quedan como texto.
+
+#### 📄 Limitaciones conocidas de crear un PDF
+
+1. Cada imagen va en una página **tamaño carta** con media pulgada de margen
+   (vertical u horizontal según la imagen); no se elige otro tamaño.
+2. Las imágenes se ordenan **por nombre de archivo**.
+3. Word a PDF necesita **LibreOffice** instalado; el resultado puede variar un poco
+   respecto a Microsoft Word si el documento usa fuentes que LibreOffice no tiene.
+4. Siempre se crea un PDF **nuevo**: para agregar imágenes al PDF abierto, usa
+   "Unir PDFs".
 
 #### ✏️ Limitaciones conocidas de la edición de texto
 

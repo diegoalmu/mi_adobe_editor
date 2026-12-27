@@ -75,6 +75,13 @@ archivo `requirements.txt` (que ya está en el proyecto) y descarga/instala
 automáticamente todas las librerías necesarias: `PySide6` (interfaz gráfica)
 y `PyMuPDF` (motor de PDF).
 
+### LibreOffice para "Crear PDF desde Word" (opcional)
+
+Archivo → "Crear PDF desde Word..." usa LibreOffice por dentro. Solo hace falta si
+vas a convertir documentos de Word: instálalo desde
+https://es.libreoffice.org/descarga/ (en su carpeta normal, `C:\Program Files\LibreOffice`).
+Si no está, el programa avisa; todo lo demás funciona igual.
+
 ## Paso 6 — Ejecutar el programa
 
 ```powershell
