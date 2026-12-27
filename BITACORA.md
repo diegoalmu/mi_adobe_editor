@@ -2881,10 +2881,14 @@ tipo "sticky note".
    clic sobre un sello pregunta si se borra) y `_aplicar_sello` (un
    paso de Deshacer, revertir si falla); ayuda de la barra de estado.
    `tests/test_main_sellos.py` (nuevo, 7 pruebas).
+10. **Sellos, Tarea 3 — documentación:** `README.md` (casilla, "Estado
+    actual", tabla "Cómo usar los sellos" y sus limitaciones),
+    `ROADMAP.md` (Fase 2) y `DISENO_SELLOS.md` marcado como completado.
 
 **Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
 0 nuevos. **pytest** → 198/198 tras la Tarea 1 y 205/205 tras la
-Tarea 2 y tras la Tarea 3. Un commit y push por tarea.
+Tarea 2 y tras la Tarea 3 de notas; sellos: 215/215 tras la Tarea 1 y
+222/222 tras las Tareas 2 y 3. Un commit y push por tarea.
 
 **Pendiente:**
 - 👁️ Diego — lista única de revisión a ojo:
@@ -2897,7 +2901,14 @@ Tarea 2 y tras la Tarea 3. Un commit y push por tarea.
   - Notas: el ícono amarillo aparece donde se da clic; el globo con el
     texto al pasar el ratón; cambiar y borrar (texto vacío); que se vean
     en Chrome/Edge/Acrobat al guardar.
-- Siguiente del ROADMAP: sello/timbre (Fase 2) o lo que elija Diego.
+  - Sellos: los 8 sellos de la lista y uno propio se ven nítidos, con
+    su color y dejando ver lo de abajo; clic = tamaño estándar centrado,
+    cuadro arrastrado = cabe en el cuadro; sello de imagen con un PNG
+    con transparencia y con un JPG; clic sobre un sello pregunta si se
+    borra; que en Acrobat/Chrome/Edge se vean (y en Acrobat se muevan).
+- Siguiente del ROADMAP: con la Fase 2 completa, lo que elija Diego
+  (Fase 6: exportar a Excel o importar imágenes/Word a PDF; Fase 7:
+  redacción permanente o firma digital con certificado).
 
 ---
 

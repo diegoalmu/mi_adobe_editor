@@ -1,5 +1,10 @@
 # 🔖 Diseño — Sellos (de texto y de imagen)
 
+> **✅ COMPLETADO (Tareas 1–3, 2026-12-26).** "Sello de texto" y "Sello
+> de imagen": poner (clic o cuadro) y borrar (clic sobre el sello), cada
+> cosa en un paso de `Ctrl+Z`. Falta la 👁️ validación visual de Diego
+> (lista en `BITACORA.md`, sesión 46).
+
 > Siguiente pendiente del `ROADMAP.md` (Fase 2: "sello/timbre"). Diego
 > eligió el 2026-12-26 **los dos tipos**: sellos de texto ("PAGADO",
 > "APROBADO"…) y sellos de imagen (un logo, una firma escaneada). Mismo
@@ -115,7 +120,7 @@ imagen; clic sobre un sello y "Sí" lo borra ("Borrar sello"), "No" no
 hace nada; `Ctrl+Z` regresa todo.
 👁️ **Validación visual.**
 
-### Tarea 3 — Documentación
+### Tarea 3 ✅ — Documentación
 
 README (casilla, estado actual, cómo usar los sellos y sus límites),
 ROADMAP, BITÁCORA y este diseño marcado como completado.

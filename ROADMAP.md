@@ -8,7 +8,7 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
 - Scroll continuo (se cambió el plan original de botones siguiente/anterior)
 - Zoom +/-
 
-## Fase 2 — Anotaciones ✅ (completado)
+## Fase 2 — Anotaciones ✅ (completado, notas y sellos incluidos)
 - Resaltar, subrayar, tachar texto
 - Agregar texto libre sobre la página
 - Dibujar formas (rectángulo, círculo, línea)
@@ -18,7 +18,12 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
   (vacío = borrar), globo con el texto al pasar el ratón; un paso de Deshacer por
   cambio. Limitaciones: no se mueven ni cambian de color/ícono; sin autor, fecha,
   respuestas ni lista. Falta la validación visual de Diego
-- [ ] Pendiente: sello/timbre
+- [x] Sellos de texto y de imagen (plan `DISENO_SELLOS.md`, Tareas 1–3): "Sello de
+  texto" con 8 sellos en español con color o texto propio, y "Sello de imagen"
+  (PNG/JPG); clic = tamaño estándar centrado, cuadro = cabe sin deformarse; clic
+  sobre un sello pregunta si se borra; un paso de Deshacer por cambio.
+  Limitaciones: no se mueven ni giran dentro del editor; sin fecha automática.
+  Falta la validación visual de Diego
 
 ## Fase 3 — Edición de páginas ✅ (completado)
 - Unir varios PDFs en uno

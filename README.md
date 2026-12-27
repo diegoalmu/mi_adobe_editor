@@ -22,6 +22,7 @@ un programa de escritorio (Windows y Linux) capaz de:
 - [x] Seleccionar, mover, redimensionar y borrar párrafos de texto conservando su
   fuente original (ver [DISENO_MOVER_TEXTO.md](DISENO_MOVER_TEXTO.md))
 - [x] Comentar (notas tipo "sticky note"; ver [DISENO_NOTAS.md](DISENO_NOTAS.md))
+- [x] Sellos de texto ("APROBADO", "PAGADO"…) y de imagen (ver [DISENO_SELLOS.md](DISENO_SELLOS.md))
 - [x] Unir, dividir, reordenar (arrastrar o botones), rotar y eliminar páginas
 - [x] Rellenar los campos de formulario que ya trae el PDF (ver
   [DISENO_FORMULARIOS.md](DISENO_FORMULARIOS.md))
@@ -69,7 +70,10 @@ banner), cambian de ancho y se borran igual que las imágenes, conservando la fu
 que trae el PDF; el editor de texto ahora se abre con doble clic. También están
 las **notas** (plan [DISENO_NOTAS.md](DISENO_NOTAS.md), Tareas 1–3): con la
 herramienta "Nota (comentario)" un clic pone una nota amarilla, un clic sobre
-ella cambia su texto y al pasar el ratón se lee. El
+ella cambia su texto y al pasar el ratón se lee. Y los **sellos** (plan
+[DISENO_SELLOS.md](DISENO_SELLOS.md), Tareas 1–3): "Sello de texto" (APROBADO,
+PAGADO… o un texto propio) y "Sello de imagen" (un PNG o JPG), que otros visores
+reconocen como sellos. El
 programa ya está **empaquetado
 y probado como aplicación de escritorio en Linux** (ver [EMPAQUETADO.md](EMPAQUETADO.md)).
 
@@ -136,6 +140,26 @@ igual.
 
 1. No se mueven arrastrándolas ni se cambia su color o su ícono.
 2. No guardan autor ni fecha visibles, y no hay respuestas ni lista de notas.
+
+#### 🔖 Cómo usar los sellos (herramientas "Sello de texto" y "Sello de imagen")
+
+| Acción | Resultado |
+|---|---|
+| Clic con "Sello de texto" | Elige APROBADO, PAGADO, RECIBIDO (verde), REVISADO, BORRADOR (azul), CONFIDENCIAL, URGENTE, CANCELADO (rojo) o escribe otro (sale en rojo); queda de 36 pt de alto, centrado en el clic |
+| Clic con "Sello de imagen" | Elige un PNG o JPG; queda de 120 pt de ancho, centrado en el clic, con su proporción y su transparencia |
+| Arrastrar un cuadro | El sello toma el tamaño más grande que cabe en el cuadro, sin deformarse |
+| Clic sobre un sello (con cualquiera de las dos) | Pregunta "¿Borrar este sello?" |
+| `Ctrl+Z` | Deshace el sello puesto o borrado (un paso cada uno) |
+
+Los sellos tienen fondo transparente y son sellos estándar de PDF: en Acrobat se
+pueden mover y seleccionar.
+
+#### 🔖 Limitaciones conocidas de los sellos
+
+1. Dentro de este editor un sello ya puesto no se mueve, no cambia de tamaño ni
+   se gira (se borra y se vuelve a poner).
+2. No ponen la fecha solos: si la quieres, escríbela como texto propio.
+3. El sello de imagen pide el archivo cada vez.
 
 #### ✏️ Limitaciones conocidas de la edición de texto
 
