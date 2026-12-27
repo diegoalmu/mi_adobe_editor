@@ -31,10 +31,12 @@
 
 ## 📋 Tareas
 
-### Tarea 1 — `MANUAL_DE_USUARIO.md`
+### Tarea 1 — `MANUAL_DE_USUARIO.md` ✅
 
 Primeros pasos, la ventana, cada menú, cada herramienta del desplegable,
 atajos de teclado y limitaciones (las que hoy están en el README).
+✅ Hecho: 11 secciones; las tablas de uso y limitaciones del README se
+copiaron tal cual (en la Tarea 2 se quitan del README).
 
 ### Tarea 2 — `README.es.md` y `README.md` en inglés
 

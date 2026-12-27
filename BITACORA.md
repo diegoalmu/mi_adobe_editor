@@ -3060,6 +3060,10 @@ para portafolio.
    README bilingüe y README más corto; capturas y video quedan para
    Diego).
 
+3. **Fase 9, Tarea 1:** `MANUAL_DE_USUARIO.md` con 11 secciones
+   (primeros pasos, ventana, menús, herramientas, cada función con sus
+   tablas de uso y limitaciones, atajos) y marcas para las capturas.
+
 **Resultado:**
 
 **Pendiente:**
