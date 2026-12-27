@@ -21,9 +21,8 @@ Licencia AGPL-3.0. Código y comentarios en español.
   sin avisar que corta la sesión del agente.
 - Entorno virtual: `venv/` (Linux). Usar SIEMPRE `venv/bin/python`,
   nunca el `python3` del sistema ni `pip` global.
-- Plan vigente: `DISENO_EXCEL.md` y después `DISENO_CONVERTIR_A_PDF.md`
-  (notas, sellos y mover texto ya están completos; falta solo su
-  validación visual)
+- Plan vigente: `DISENO_REDACCION.md` (Fase 7 del ROADMAP; los planes
+  anteriores están completos y validados por Diego el 2026-12-27)
 
 ## Reglas de trabajo
 

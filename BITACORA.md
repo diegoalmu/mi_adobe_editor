@@ -2982,6 +2982,32 @@ se saltan hasta que esté instalado). Un commit y push por tarea.
   ícono, documentación de portafolio).
 ---
 
+## Sesión 48 — 2026-12-27
+
+**Objetivo de la sesión:** Diego revisó en pantalla y pidió continuar.
+Siguiente del `ROADMAP.md` en orden: Fase 7, redacción permanente.
+
+**Actividades realizadas:**
+1. **✅ Validación visual de las sesiones 45 a 47:** Diego revisó los
+   19 puntos (mover texto, notas, sellos, Excel y crear PDF) y dijo que
+   todo está bien. LibreOffice quedó instalado: las 12 pruebas de crear
+   PDF pasan, incluidas las 2 de Word que antes se saltaban.
+2. **`DISENO_REDACCION.md` (nuevo)** y `AGENTS.md` con el plan vigente.
+3. **Redacción, Tarea 1 — `app/redaccion.py` (nuevo, sin Qt):**
+   `marcar_area`, `marcar_texto` (todas las páginas, sin distinguir
+   mayúsculas, rectángulo exacto de cada aparición), `listar_marcas`,
+   `contar_marcas`, `marca_en_punto`, `quitar_marca` y
+   `aplicar_redacciones` (texto fuera, pixeles negros, dibujos cubiertos
+   fuera); `tests/test_redaccion.py` (nuevo, 7 pruebas).
+
+**Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
+0 nuevos. **pytest** → 251/251 tras la Tarea 1.
+
+**Pendiente:**
+- Redacción, Tarea 2.
+
+---
+
 <!-- Copia el bloque de abajo cada vez que trabajemos una nueva sesión -->
 <!--
 ## Sesión N — YYYY-MM-DD
