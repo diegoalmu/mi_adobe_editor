@@ -63,6 +63,7 @@ from formularios import (
 from historial import HistorialCambios
 import notas
 import objetos
+import sellos
 import texto_movible
 from panel_formularios import PanelFormularios
 
@@ -438,6 +439,8 @@ class EditorPDF(QMainWindow):
         "Tachar",
         "Texto libre",
         "Nota (comentario)",
+        "Sello de texto",
+        "Sello de imagen",
         "Rectangulo",
         "Linea",
         "Circulo",
@@ -933,6 +936,8 @@ class EditorPDF(QMainWindow):
             "Tachar": "Arrastra el mouse sobre el texto que quieras tachar.",
             "Texto libre": "Arrastra un cuadro donde quieras escribir texto nuevo.",
             "Nota (comentario)": "Clic donde quieras una nota para escribirla; clic sobre una nota para cambiar su texto (si lo dejas vacio, se borra). Pasa el raton sobre una nota para leerla.",
+            "Sello de texto": "Clic (o arrastra un cuadro) donde quieras el sello y elige el texto (APROBADO, PAGADO...) o escribe uno propio. Clic sobre un sello para borrarlo.",
+            "Sello de imagen": "Clic (o arrastra un cuadro) donde quieras el sello y elige la imagen (PNG o JPG). Clic sobre un sello para borrarlo.",
             "Rectangulo": "Arrastra para dibujar un rectangulo.",
             "Linea": "Arrastra desde el inicio hasta el final de la linea.",
             "Circulo": "Arrastra para dibujar un circulo/ovalo.",
@@ -1200,6 +1205,14 @@ class EditorPDF(QMainWindow):
             self.poner_o_editar_nota(numero_pagina, punto)
             return
 
+        # Sellos de texto y de imagen (DISENO_SELLOS.md, Tarea 2): igual
+        # que las notas, se salen ANTES del bloque de anotaciones y el
+        # paso de Deshacer se registra solo si hay un cambio real.
+        if herramienta in ("Sello de texto", "Sello de imagen"):
+            tipo = "texto" if herramienta == "Sello de texto" else "imagen"
+            self.poner_o_borrar_sello(numero_pagina, rect_pdf, tipo)
+            return
+
         # Crear campos de formulario nuevos (DISENO_CREAR_CAMPOS.md,
         # Tarea 3): se salen ANTES del bloque de anotaciones y no
         # entran en el diccionario `descripcion_cambio`. La copia de
@@ -1346,6 +1359,87 @@ class EditorPDF(QMainWindow):
         self.statusBar().showMessage(
             {"Agregar nota": "Nota agregada", "Cambiar nota": "Nota cambiada",
              "Borrar nota": "Nota borrada"}[descripcion],
+            5000,
+        )
+
+    # ---------------------------------------------------------------
+    # SELLOS DE TEXTO Y DE IMAGEN (DISENO_SELLOS.md, Tarea 2)
+    # ---------------------------------------------------------------
+
+    def poner_o_borrar_sello(self, numero_pagina, rect_pdf, tipo):
+        """Clic o cuadro con "Sello de texto" (`tipo="texto"`) o "Sello de imagen".
+
+        Un CLIC sobre un sello existente (de cualquier tipo) pregunta si
+        se borra. En otro lugar, o con un cuadro arrastrado, pide el texto
+        (lista en espanol o texto propio) o la imagen y pone el sello.
+        Cancelar no toca el documento ni deja paso de Deshacer.
+        """
+        if self.documento is None:
+            return
+        pagina = self.documento[numero_pagina]
+        centro = rect_pdf.tl + (rect_pdf.br - rect_pdf.tl) * 0.5
+        es_clic = (
+            rect_pdf.width < sellos.LADO_MINIMO_ARRASTRE
+            and rect_pdf.height < sellos.LADO_MINIMO_ARRASTRE
+        )
+        existente = sellos.sello_en_punto(pagina, centro) if es_clic else None
+        if existente is not None:
+            respuesta = QMessageBox.question(
+                self, "Borrar sello", "¿Borrar este sello?"
+            )
+            if respuesta != QMessageBox.StandardButton.Yes:
+                return
+            self._aplicar_sello(
+                numero_pagina, "Borrar sello",
+                lambda pagina_actual: sellos.borrar_sello(
+                    pagina_actual, existente["xref"]
+                ),
+            )
+            return
+
+        if tipo == "texto":
+            nombres = [nombre for nombre, _ in sellos.SELLOS_DE_TEXTO]
+            texto, ok = QInputDialog.getItem(
+                self, "Sello de texto",
+                "Elige el sello o escribe otro:", nombres, 0, True,
+            )
+            if not ok or not texto.strip():
+                return
+            self._aplicar_sello(
+                numero_pagina, "Agregar sello",
+                lambda pagina_actual: sellos.poner_sello_de_texto(
+                    pagina_actual, rect_pdf, texto
+                ),
+            )
+            return
+
+        ruta, _ = QFileDialog.getOpenFileName(
+            self, "Elige la imagen del sello", "",
+            "Imagenes (*.png *.jpg *.jpeg)",
+        )
+        if not ruta:
+            return
+        self._aplicar_sello(
+            numero_pagina, "Agregar sello",
+            lambda pagina_actual: sellos.poner_sello_de_imagen(
+                pagina_actual, rect_pdf, ruta
+            ),
+        )
+
+    def _aplicar_sello(self, numero_pagina, descripcion, cambio):
+        """Registra UN paso de Deshacer, aplica `cambio(pagina)` y repinta."""
+        if self.documento is None:
+            return
+        self.registrar_cambio(descripcion)
+        try:
+            cambio(self.documento[numero_pagina])
+        except Exception as error:
+            self._revertir_cambio_fallido()
+            QMessageBox.critical(self, "No se pudo poner el sello", str(error))
+            return
+        self.redibujar_pagina_individual(numero_pagina)
+        self.statusBar().showMessage(
+            "Sello borrado" if descripcion == "Borrar sello" else "Sello agregado",
             5000,
         )
 

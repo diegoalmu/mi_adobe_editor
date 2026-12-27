@@ -106,7 +106,7 @@ conserva la proporción; el sello de imagen respeta la proporción de la
 imagen; una imagen que no existe es `ValueError` sin cambiar la página;
 `sello_en_punto` y `borrar_sello`.
 
-### Tarea 2 — Herramientas "Sello de texto" y "Sello de imagen"
+### Tarea 2 ✅ — Herramientas "Sello de texto" y "Sello de imagen"
 
 **Pruebas** (offscreen, con las ventanas reemplazadas): clic con
 "Sello de texto" pone el sello elegido y deja "Agregar sello"; un texto

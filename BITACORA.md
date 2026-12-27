@@ -2875,6 +2875,12 @@ tipo "sticky note".
    `poner_sello_de_texto`, `poner_sello_de_imagen`, `listar_sellos`,
    `sello_en_punto` y `borrar_sello`; `tests/test_sellos.py` (nuevo,
    10 pruebas).
+9. **Sellos, Tarea 2 — herramientas en `app/main.py`:** "Sello de
+   texto" y "Sello de imagen" después de "Nota (comentario)";
+   `poner_o_borrar_sello` (lista en español o texto propio; PNG/JPG;
+   clic sobre un sello pregunta si se borra) y `_aplicar_sello` (un
+   paso de Deshacer, revertir si falla); ayuda de la barra de estado.
+   `tests/test_main_sellos.py` (nuevo, 7 pruebas).
 
 **Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
 0 nuevos. **pytest** → 198/198 tras la Tarea 1 y 205/205 tras la
