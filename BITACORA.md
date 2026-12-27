@@ -3046,6 +3046,27 @@ Tareas 2 y 3. Firma, Tarea 1: 269/269; Tarea 2: 283/283; pyright igual (40).
 
 ---
 
+## Sesión 49 — 2026-12-27
+
+**Objetivo de la sesión:** Diego dijo que ya revisó la lista de la
+Fase 7 (redacción y firma con certificado) y pidió seguir con el
+editor. El `.exe` y el ícono (Fase 8) quedan para después: el `.exe` se
+hará desde un Claude Code en Windows. Siguiente: Fase 9, documentación
+para portafolio.
+
+**Actividades realizadas:**
+1. **✅ Revisión de la Fase 7:** Diego dijo que ya la revisó.
+2. **Diseño de la Fase 9:** `DISENO_PORTAFOLIO.md` (manual de usuario,
+   README bilingüe y README más corto; capturas y video quedan para
+   Diego).
+
+**Resultado:**
+
+**Pendiente:**
+- Tareas 1–3 de `DISENO_PORTAFOLIO.md`.
+
+---
+
 <!-- Copia el bloque de abajo cada vez que trabajemos una nueva sesión -->
 <!--
 ## Sesión N — YYYY-MM-DD
