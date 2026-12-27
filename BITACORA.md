@@ -2939,6 +2939,14 @@ Mismo método: un commit por tarea y una sola lista de revisión al final.
 5. **Excel, Tarea 3 — documentación:** `README.md` (casilla, "Estado
    actual", limitaciones; la línea de "Pendientes" ya no menciona notas
    ni Excel), `ROADMAP.md` (Fase 6) y `DISENO_EXCEL.md` completado.
+6. **Crear PDF, Tarea 1 — `app/convertir_a_pdf.py` (nuevo, sin Qt):**
+   `imagenes_a_pdf` (una página carta por imagen, vertical u horizontal
+   según la imagen, margen de 0.5", centrada sin deformar; valida todas
+   antes de crear nada), `buscar_libreoffice` (PATH y rutas de Windows)
+   y `word_a_pdf` (LibreOffice en segundo plano con perfil propio y
+   carpeta temporal que se borra; devuelve el PDF en memoria);
+   `tests/test_convertir_a_pdf.py` (nuevo, 7 pruebas; la de Word se
+   salta mientras LibreOffice no esté instalado).
 
 **Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
 0 nuevos. **pytest** → 228/228 tras la Tarea 1 de Excel y 232/232 tras

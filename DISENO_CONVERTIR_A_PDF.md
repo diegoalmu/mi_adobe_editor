@@ -41,7 +41,7 @@
 
 ## 📋 Tareas
 
-### Tarea 1 — `app/convertir_a_pdf.py` (sin ventanas)
+### Tarea 1 ✅ — `app/convertir_a_pdf.py` (sin ventanas)
 
 `imagenes_a_pdf(rutas)` → documento nuevo; `buscar_libreoffice()` →
 ruta de `soffice` o `None`; `word_a_pdf(ruta, carpeta_temporal)` →
