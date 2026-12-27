@@ -2912,6 +2912,34 @@ Tarea 2 y tras la Tarea 3 de notas; sellos: 215/215 tras la Tarea 1 y
 
 ---
 
+## Sesión 47 — 2026-12-27
+
+**Objetivo de la sesión:** Diego eligió las dos funciones de la Fase 6
+del `ROADMAP.md`: exportar las tablas a Excel y crear un PDF desde
+imágenes o Word. Autorizó agregar `openpyxl` e instalar LibreOffice.
+Mismo método: un commit por tarea y una sola lista de revisión al final.
+
+**Actividades realizadas:**
+1. **`openpyxl` 3.1.5** instalado en `venv/` y agregado a
+   `requirements.txt`. **LibreOffice:** `sudo` pide contraseña, así que
+   lo instala Diego (`sudo apt install libreoffice-writer-nogui`).
+2. **`DISENO_EXCEL.md` y `DISENO_CONVERTIR_A_PDF.md` (nuevos)**, con las
+   decisiones de Claude marcadas con 🤖; `AGENTS.md` con el plan vigente.
+3. **Excel, Tarea 1 — `app/tablas_excel.py` (nuevo, sin Qt):**
+   `tablas_del_documento`, `valor_de_celda` (números, dinero y
+   porcentajes como número; claves, fechas y "007" como texto),
+   `nombre_de_hoja` y `guardar_tablas_en_excel` (una hoja por tabla,
+   primera fila en negrita, ancho de columnas);
+   `tests/test_tablas_excel.py` (nuevo, 6 pruebas).
+
+**Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
+0 nuevos. **pytest** → 228/228 tras la Tarea 1 de Excel.
+
+**Pendiente:**
+- Excel, Tarea 2 (menú).
+
+---
+
 <!-- Copia el bloque de abajo cada vez que trabajemos una nueva sesión -->
 <!--
 ## Sesión N — YYYY-MM-DD

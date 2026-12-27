@@ -11,3 +11,7 @@ pdf2docx>=0.5.8
 
 # OCR: hace que los PDFs escaneados tengan texto buscable/copiable
 ocrmypdf>=17.11.0
+
+# Exportar las tablas del PDF a Excel (.xlsx) (DISENO_EXCEL.md;
+# autorizada por Diego el 2026-12-27)
+openpyxl>=3.1.5
