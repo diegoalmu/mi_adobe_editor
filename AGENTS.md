@@ -21,8 +21,8 @@ Licencia AGPL-3.0. Código y comentarios en español.
   sin avisar que corta la sesión del agente.
 - Entorno virtual: `venv/` (Linux). Usar SIEMPRE `venv/bin/python`,
   nunca el `python3` del sistema ni `pip` global.
-- Plan vigente: `DISENO_NOTAS.md` (`DISENO_MOVER_TEXTO.md` ya está
-  completo; falta solo su validación visual)
+- Plan vigente: `DISENO_SELLOS.md` (`DISENO_NOTAS.md` y `DISENO_MOVER_TEXTO.md`
+  ya están completos; falta solo su validación visual)
 
 ## Reglas de trabajo
 

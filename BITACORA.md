@@ -2866,6 +2866,15 @@ tipo "sticky note".
 6. **Tarea 3 — documentación:** `README.md` (casilla "Comentar",
    "Estado actual", tabla "Cómo usar las notas" y sus limitaciones),
    `ROADMAP.md` (Fase 2) y `DISENO_NOTAS.md` marcado como completado.
+7. **Sellos:** Diego eligió sellos de los dos tipos (texto e imagen).
+   `DISENO_SELLOS.md` (nuevo; decisiones de Claude marcadas con 🤖) y
+   `AGENTS.md` con el plan vigente nuevo.
+8. **Sellos, Tarea 1 — `app/sellos.py` (nuevo, sin Qt):** lista de
+   sellos en español con su color, `imagen_de_sello_de_texto` (marco
+   redondeado, negrita, fondo transparente, 300 dpi), `rect_para_sello`,
+   `poner_sello_de_texto`, `poner_sello_de_imagen`, `listar_sellos`,
+   `sello_en_punto` y `borrar_sello`; `tests/test_sellos.py` (nuevo,
+   10 pruebas).
 
 **Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
 0 nuevos. **pytest** → 198/198 tras la Tarea 1 y 205/205 tras la
