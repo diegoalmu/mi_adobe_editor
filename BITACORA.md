@@ -2999,12 +2999,27 @@ Siguiente del `ROADMAP.md` en orden: Fase 7, redacción permanente.
    `contar_marcas`, `marca_en_punto`, `quitar_marca` y
    `aplicar_redacciones` (texto fuera, pixeles negros, dibujos cubiertos
    fuera); `tests/test_redaccion.py` (nuevo, 7 pruebas).
+4. **Redacción, Tarea 2 — `app/main.py`:** herramienta "Marcar para
+   redactar" (después de "Tachar"; cuadro = marca, clic sobre una marca
+   la quita), Herramientas → "Buscar texto para redactar..." (sin
+   resultados no deja paso de Deshacer) y "Aplicar redacciones..."
+   (pregunta antes); "Guardar" y "Guardar como" preguntan si hay marcas
+   sin aplicar (Sí / No / Cancelar). `tests/test_main_redaccion.py`
+   (nuevo, 6 pruebas).
+5. **Redacción, Tarea 3 — documentación:** `README.md`, `ROADMAP.md` y
+   `DISENO_REDACCION.md` completado.
 
 **Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
-0 nuevos. **pytest** → 251/251 tras la Tarea 1.
+0 nuevos. **pytest** → 251/251 tras la Tarea 1 y 257/257 tras las
+Tareas 2 y 3.
 
 **Pendiente:**
-- Redacción, Tarea 2.
+- 👁️ Diego: con un PDF real, marcar con la herramienta, buscar un texto
+  (RFC o teléfono) con "Buscar texto para redactar", aplicar, guardar
+  y comprobar en Chrome/Acrobat que el texto ya no se puede seleccionar
+  ni copiar; que al guardar con marcas sin aplicar salga la pregunta.
+- Firma digital con certificado (Fase 7): necesita una librería nueva
+  (permiso de Diego).
 
 ---
 

@@ -128,7 +128,11 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
 ## Fase 7 — Seguridad (parcialmente completado)
 - [x] Poner y quitar contraseña (AES-256)
 - [x] Firma por imagen (no criptográfica)
-- [ ] Pendiente: redacción permanente (tachar y eliminar datos de verdad, no solo visualmente)
+- [x] Redacción permanente (plan `DISENO_REDACCION.md`, Tareas 1–3): herramienta
+  "Marcar para redactar", Herramientas → "Buscar texto para redactar..." y
+  "Aplicar redacciones..."; aviso al guardar con marcas sin aplicar. Limitaciones:
+  una letra cortada por el cuadro también se borra; no limpia metadatos. Falta la
+  validación visual de Diego
 - [ ] Pendiente: firma digital con certificado
 
 ## Fase 8 — Optimización y pulido ✅ (empaquetado hecho, probado en Linux)

@@ -1,5 +1,8 @@
 # ⬛ Diseño — Redacción permanente (borrar datos de verdad)
 
+> **✅ COMPLETADO (Tareas 1–3, 2026-12-27).** Falta la 👁️ validación
+> visual de Diego (lista en `BITACORA.md`, sesión 48).
+
 > Pendiente de la Fase 7 del `ROADMAP.md`. Diego pidió el 2026-12-27
 > seguir con el ROADMAP en orden y de corrido; las decisiones marcadas
 > con 🤖 las tomó Claude (con Acrobat como referencia) y se pueden
@@ -64,13 +67,13 @@ y minúsculas en dos páginas y no toca el texto vecino; sin apariciones
 → 0; texto vacío → `ValueError`; quitar una marca; cuadro vacío →
 `ValueError`.
 
-### Tarea 2 — Herramienta y menús
+### Tarea 2 ✅ — Herramienta y menús
 
 Herramienta "Marcar para redactar", los dos menús y el aviso al guardar.
 **Pruebas** offscreen con las ventanas reemplazadas. 👁️ **Validación
 visual** con un PDF real: marcar, buscar, aplicar, guardar y comprobar
 en otro visor que el texto ya no se puede copiar.
 
-### Tarea 3 — Documentación
+### Tarea 3 ✅ — Documentación
 
 README, ROADMAP, BITÁCORA y este diseño marcado como completado.

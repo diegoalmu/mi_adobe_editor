@@ -33,7 +33,7 @@ un programa de escritorio (Windows y Linux) capaz de:
 - [x] Exportar las tablas del PDF a Excel (.xlsx) (ver [DISENO_EXCEL.md](DISENO_EXCEL.md))
 - [x] Crear un PDF desde imágenes o desde Word (ver [DISENO_CONVERTIR_A_PDF.md](DISENO_CONVERTIR_A_PDF.md))
 - [x] OCR (convertir PDFs escaneados en texto editable/buscable)
-- [ ] Redactar/tachar información sensible de forma permanente (distinto de "editar texto")
+- [x] Redactar información sensible de forma permanente (ver [DISENO_REDACCION.md](DISENO_REDACCION.md))
 - [ ] Firmar digitalmente con certificado (por ahora: firma por imagen, no criptográfica)
 - [x] Comprimir y optimizar el tamaño del archivo
 - [x] Proteger con contraseña / quitar contraseña
@@ -82,7 +82,10 @@ como números para poder sumarlos. Y se puede **crear un PDF desde imágenes o d
 Word** (plan [DISENO_CONVERTIR_A_PDF.md](DISENO_CONVERTIR_A_PDF.md), Tareas 1–3):
 Archivo → "Crear PDF desde imagenes..." pone cada imagen en su página tamaño carta y
 "Crear PDF desde Word..." convierte con LibreOffice (opcional, ver
-[INSTALACION_LINUX.md](INSTALACION_LINUX.md)); el PDF nuevo se abre en el editor. El
+[INSTALACION_LINUX.md](INSTALACION_LINUX.md)); el PDF nuevo se abre en el editor. Y está la **redacción permanente** (plan
+[DISENO_REDACCION.md](DISENO_REDACCION.md), Tareas 1–3): se marca lo que hay que
+borrar (con la herramienta "Marcar para redactar" o buscando un texto en todo el
+documento) y "Aplicar redacciones" lo quita de verdad, dejando un cuadro negro. El
 programa ya está **empaquetado
 y probado como aplicación de escritorio en Linux** (ver [EMPAQUETADO.md](EMPAQUETADO.md)).
 
@@ -190,6 +193,26 @@ pueden mover y seleccionar.
 4. Siempre se crea un PDF **nuevo**: para agregar imágenes al PDF abierto, usa
    "Unir PDFs".
 
+#### ⬛ Cómo redactar (borrar datos de verdad)
+
+| Acción | Resultado |
+|---|---|
+| Herramienta "Marcar para redactar" + arrastrar | Marca el cuadro en rojo (todavía no borra nada) |
+| Clic sobre una marca (misma herramienta) | Quita la marca |
+| Herramientas → "Buscar texto para redactar..." | Marca todas las apariciones de un texto en todas las páginas |
+| Herramientas → "Aplicar redacciones..." | Pregunta y borra de verdad lo marcado: texto, imagen y dibujos debajo; queda un cuadro negro |
+| Guardar con marcas sin aplicar | Pregunta si se aplican antes (el texto marcado todavía se puede copiar) |
+
+A diferencia de "Tachar" (solo una raya encima), lo redactado ya no está en el
+archivo guardado. `Ctrl+Z` lo regresa mientras el documento siga abierto.
+
+#### ⬛ Limitaciones conocidas de la redacción
+
+1. Una letra que el cuadro corta a la mitad también se borra; para textos exactos
+   conviene "Buscar texto para redactar".
+2. No limpia los metadatos del PDF (autor, título), ni datos ocultos o adjuntos.
+3. El cuadro siempre es negro y sin texto encima.
+
 #### ✏️ Limitaciones conocidas de la edición de texto
 
 1. El texto no empuja a los párrafos de abajo; si no cabe en el espacio libre, el
@@ -218,7 +241,7 @@ pueden mover y seleccionar.
 7. **No se aplana el formulario**: al guardar, los campos siguen siendo campos y
    se pueden seguir llenando en otro visor (Edge, Chrome, Acrobat).
 
-Pendientes: redacción permanente, firma con certificado, generar el `.exe` de
+Pendientes: firma con certificado, generar el `.exe` de
 Windows, ícono propio y la documentación final de portafolio (Fase 9).
 
 ## 🛠️ Tecnología usada

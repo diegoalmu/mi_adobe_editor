@@ -64,6 +64,7 @@ from historial import HistorialCambios
 import convertir_a_pdf
 import notas
 import objetos
+import redaccion
 import sellos
 import tablas_excel
 import texto_movible
@@ -439,6 +440,7 @@ class EditorPDF(QMainWindow):
         "Resaltar",
         "Subrayar",
         "Tachar",
+        "Marcar para redactar",
         "Texto libre",
         "Nota (comentario)",
         "Sello de texto",
@@ -578,6 +580,9 @@ class EditorPDF(QMainWindow):
         self.agregar_a_menu(menu_herramientas, "Dividir PDF...", self.dividir_pdf)
         self.agregar_a_menu(menu_herramientas, "Exportar a imagenes...", self.exportar_imagenes)
         self.agregar_a_menu(menu_herramientas, "Comprimir PDF...", self.comprimir_pdf)
+        menu_herramientas.addSeparator()
+        self.agregar_a_menu(menu_herramientas, "Buscar texto para redactar...", self.buscar_texto_para_redactar)
+        self.agregar_a_menu(menu_herramientas, "Aplicar redacciones...", self.aplicar_redacciones)
         menu_herramientas.addSeparator()
         self.agregar_a_menu(menu_herramientas, "Cargar imagen de firma...", self.cargar_firma)
 
@@ -943,6 +948,7 @@ class EditorPDF(QMainWindow):
             "Nota (comentario)": "Clic donde quieras una nota para escribirla; clic sobre una nota para cambiar su texto (si lo dejas vacio, se borra). Pasa el raton sobre una nota para leerla.",
             "Sello de texto": "Clic (o arrastra un cuadro) donde quieras el sello y elige el texto (APROBADO, PAGADO...) o escribe uno propio. Clic sobre un sello para borrarlo.",
             "Sello de imagen": "Clic (o arrastra un cuadro) donde quieras el sello y elige la imagen (PNG o JPG). Clic sobre un sello para borrarlo.",
+            "Marcar para redactar": "Arrastra un cuadro sobre lo que quieras borrar de verdad (queda marcado en rojo); clic sobre una marca la quita. Despues: Herramientas -> Aplicar redacciones.",
             "Rectangulo": "Arrastra para dibujar un rectangulo.",
             "Linea": "Arrastra desde el inicio hasta el final de la linea.",
             "Circulo": "Arrastra para dibujar un circulo/ovalo.",
@@ -1268,6 +1274,12 @@ class EditorPDF(QMainWindow):
             self.poner_o_editar_nota(numero_pagina, punto)
             return
 
+        # Redaccion permanente (DISENO_REDACCION.md, Tarea 2): el cuadro
+        # solo MARCA; se borra de verdad con "Aplicar redacciones".
+        if herramienta == "Marcar para redactar":
+            self.marcar_o_quitar_redaccion(numero_pagina, rect_pixeles, rect_pdf)
+            return
+
         # Sellos de texto y de imagen (DISENO_SELLOS.md, Tarea 2): igual
         # que las notas, se salen ANTES del bloque de anotaciones y el
         # paso de Deshacer se registra solo si hay un cambio real.
@@ -1424,6 +1436,161 @@ class EditorPDF(QMainWindow):
              "Borrar nota": "Nota borrada"}[descripcion],
             5000,
         )
+
+    # ---------------------------------------------------------------
+    # REDACCION PERMANENTE (DISENO_REDACCION.md, Tarea 2)
+    # ---------------------------------------------------------------
+
+    def _cambio_de_redaccion(self, descripcion, cambio):
+        """Registra UN paso de Deshacer, ejecuta `cambio()` y repinta todo.
+
+        Devuelve lo que devuelva `cambio`, o None si fallo (ahi se revierte
+        el documento y se avisa).
+        """
+        if self.documento is None:
+            return None
+        self.registrar_cambio(descripcion)
+        try:
+            resultado = cambio()
+        except Exception as error:
+            self._revertir_cambio_fallido()
+            QMessageBox.critical(self, "No se pudo redactar", str(error))
+            return None
+        self.dibujar_todas_las_paginas()
+        return resultado
+
+    def marcar_o_quitar_redaccion(self, numero_pagina, rect_pixeles, rect_pdf):
+        """Cuadro con "Marcar para redactar": lo marca; clic sobre una marca la quita."""
+        documento = self.documento
+        if documento is None:
+            return
+        es_clic = (
+            rect_pixeles.width() < UMBRAL_CLIC_PIXELES
+            and rect_pixeles.height() < UMBRAL_CLIC_PIXELES
+        )
+        if es_clic:
+            centro = rect_pdf.tl + (rect_pdf.br - rect_pdf.tl) * 0.5
+            marca = redaccion.marca_en_punto(documento[numero_pagina], centro)
+            if marca is None:
+                self.statusBar().showMessage(
+                    "Arrastra un cuadro sobre lo que quieras redactar.", 5000
+                )
+                return
+            self._cambio_de_redaccion(
+                "Quitar marca de redaccion",
+                lambda: redaccion.quitar_marca(documento[numero_pagina], marca["xref"]),
+            )
+            self.statusBar().showMessage("Marca quitada.", 5000)
+            return
+        try:
+            # Se valida ANTES de registrar el paso de Deshacer.
+            caja = fitz.Rect(rect_pdf) & documento[numero_pagina].rect
+            if caja.width < redaccion.LADO_MINIMO or caja.height < redaccion.LADO_MINIMO:
+                raise ValueError("El cuadro para redactar es demasiado chico.")
+        except ValueError as error:
+            self.statusBar().showMessage(str(error), 5000)
+            return
+        self._cambio_de_redaccion(
+            "Marcar para redactar",
+            lambda: redaccion.marcar_area(documento[numero_pagina], rect_pdf),
+        )
+        self.statusBar().showMessage(
+            "Marcado. Se borra de verdad con Herramientas -> Aplicar redacciones.", 8000
+        )
+
+    def buscar_texto_para_redactar(self):
+        """Marca todas las apariciones de un texto (todas las paginas)."""
+        documento = self.documento
+        if documento is None:
+            QMessageBox.information(self, "Aviso", "Primero abre un PDF.")
+            return
+        texto, ok = QInputDialog.getText(
+            self, "Buscar texto para redactar",
+            "Texto que quieres borrar en todo el documento (un RFC, un telefono...):",
+        )
+        if not ok or not texto.strip():
+            return
+        # Primero se cuenta sin tocar nada: sin apariciones no hay paso de Deshacer.
+        cuantas = sum(
+            len(documento[i].search_for(texto.strip()))
+            for i in range(len(documento))
+        )
+        if cuantas == 0:
+            QMessageBox.information(
+                self, "Sin resultados", f"No se encontro \"{texto.strip()}\" en el documento."
+            )
+            return
+        marcadas = self._cambio_de_redaccion(
+            "Marcar texto para redactar",
+            lambda: redaccion.marcar_texto(documento, texto),
+        )
+        if marcadas is not None:
+            QMessageBox.information(
+                self, "Texto marcado",
+                f"Se marcaron {marcadas} apariciones. Revisa las marcas rojas y "
+                "despues usa Herramientas -> Aplicar redacciones.",
+            )
+
+    def aplicar_redacciones(self, preguntar=True):
+        """Borra de verdad lo que hay debajo de todas las marcas (pregunta antes).
+
+        Devuelve True si se aplicaron (o no habia nada que aplicar con
+        `preguntar=False`), False si el usuario dijo que no.
+        """
+        documento = self.documento
+        if documento is None:
+            QMessageBox.information(self, "Aviso", "Primero abre un PDF.")
+            return False
+        cuantas = redaccion.contar_marcas(documento)
+        if cuantas == 0:
+            if preguntar:
+                QMessageBox.information(
+                    self, "Sin marcas",
+                    "No hay nada marcado para redactar. Usa la herramienta "
+                    "\"Marcar para redactar\" o Herramientas -> Buscar texto para redactar.",
+                )
+            return True
+        if preguntar:
+            respuesta = QMessageBox.question(
+                self, "Aplicar redacciones",
+                f"Se borrara de verdad lo que hay en {cuantas} marcas (texto, "
+                "imagen y dibujos debajo) y quedara un cuadro negro. Al guardar, "
+                "no se podra recuperar. ¿Continuar?",
+            )
+            if respuesta != QMessageBox.StandardButton.Yes:
+                return False
+        aplicadas = self._cambio_de_redaccion(
+            "Aplicar redacciones",
+            lambda: redaccion.aplicar_redacciones(documento),
+        )
+        if aplicadas is None:
+            return False
+        self.statusBar().showMessage(f"Se aplicaron {aplicadas} redacciones.", 8000)
+        return True
+
+    def _confirmar_redacciones_antes_de_guardar(self):
+        """Antes de guardar: si hay marcas sin aplicar, pregunta si se aplican.
+
+        Devuelve False si el usuario cancela el guardado.
+        """
+        if self.documento is None:
+            return True
+        cuantas = redaccion.contar_marcas(self.documento)
+        if cuantas == 0:
+            return True
+        respuesta = QMessageBox.question(
+            self, "Marcas sin aplicar",
+            f"Hay {cuantas} marcas de redaccion sin aplicar: el texto debajo "
+            "todavia se puede leer y copiar. ¿Aplicarlas antes de guardar?",
+            QMessageBox.StandardButton.Yes
+            | QMessageBox.StandardButton.No
+            | QMessageBox.StandardButton.Cancel,
+        )
+        if respuesta == QMessageBox.StandardButton.Cancel:
+            return False
+        if respuesta == QMessageBox.StandardButton.Yes:
+            return self.aplicar_redacciones(preguntar=False)
+        return True
 
     # ---------------------------------------------------------------
     # SELLOS DE TEXTO Y DE IMAGEN (DISENO_SELLOS.md, Tarea 2)
@@ -3137,6 +3304,9 @@ class EditorPDF(QMainWindow):
         # Guardar mientras hay una edicion en linea pendiente la cancela
         # (el texto no aceptado no se escribe en el PDF).
         self.cancelar_edicion_texto()
+        # Marcas de redaccion sin aplicar (DISENO_REDACCION.md, Tarea 2)
+        if not self._confirmar_redacciones_antes_de_guardar():
+            return
         ruta_destino, _ = QFileDialog.getSaveFileName(self, "Guardar como", "", "Archivos PDF (*.pdf)")
         if not ruta_destino:
             return
@@ -3159,6 +3329,9 @@ class EditorPDF(QMainWindow):
         if not self.ruta_actual:
             # Si el PDF no vino de un archivo en disco (poco probable aqui), usamos "Guardar como"
             self.guardar_como()
+            return
+        # Marcas de redaccion sin aplicar (DISENO_REDACCION.md, Tarea 2)
+        if not self._confirmar_redacciones_antes_de_guardar():
             return
         try:
             carpeta = os.path.dirname(self.ruta_actual) or "."
