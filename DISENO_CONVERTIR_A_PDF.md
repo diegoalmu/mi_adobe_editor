@@ -53,7 +53,7 @@ margen sin deformarse; imagen inválida → `ValueError`; lista vacía →
 LibreOffice, un `.docx` hecho en la prueba sale como PDF con su texto
 (se salta si no está).
 
-### Tarea 2 — Los dos menús
+### Tarea 2 ✅ — Los dos menús
 
 Abren el PDF nuevo en el editor. **Pruebas** offscreen con las
 ventanas reemplazadas. 👁️ **Validación visual:** fotos verticales y

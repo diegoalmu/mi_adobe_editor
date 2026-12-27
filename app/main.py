@@ -61,6 +61,7 @@ from formularios import (
     rect_para_campo, sugerir_nombre, validar_nombre_nuevo,
 )
 from historial import HistorialCambios
+import convertir_a_pdf
 import notas
 import objetos
 import sellos
@@ -548,6 +549,8 @@ class EditorPDF(QMainWindow):
         menu_archivo = self.menuBar().addMenu("Archivo")
 
         self.agregar_a_menu(menu_archivo, "Abrir PDF...", self.abrir_pdf)
+        self.agregar_a_menu(menu_archivo, "Crear PDF desde imagenes...", self.crear_pdf_desde_imagenes)
+        self.agregar_a_menu(menu_archivo, "Crear PDF desde Word...", self.crear_pdf_desde_word)
         menu_archivo.addSeparator()
         self.agregar_a_menu(menu_archivo, "Guardar", self.guardar)
         self.agregar_a_menu(menu_archivo, "Guardar como...", self.guardar_como)
@@ -997,6 +1000,64 @@ class EditorPDF(QMainWindow):
             self.cargar_documento(documento, ruta_archivo)
         except Exception as error:
             QMessageBox.critical(self, "Error al abrir el archivo", str(error))
+
+    # ---------------------------------------------------------------
+    # CREAR UN PDF NUEVO DESDE IMAGENES O DESDE WORD
+    # (DISENO_CONVERTIR_A_PDF.md, Tarea 2)
+    # ---------------------------------------------------------------
+
+    def crear_pdf_desde_imagenes(self):
+        """Elige una o varias imagenes y abre en el editor un PDF nuevo con ellas.
+
+        Las imagenes van ordenadas por nombre de archivo, una por pagina
+        tamano carta. El PDF nuevo no tiene nombre: se guarda con
+        "Guardar como".
+        """
+        rutas, _ = QFileDialog.getOpenFileNames(
+            self, "Elige las imagenes", "", "Imagenes (*.png *.jpg *.jpeg)"
+        )
+        if not rutas:
+            return
+        rutas = sorted(rutas, key=lambda ruta: os.path.basename(ruta).lower())
+        try:
+            documento = convertir_a_pdf.imagenes_a_pdf(rutas)
+        except Exception as error:
+            QMessageBox.critical(self, "No se pudo crear el PDF", str(error))
+            return
+        self._abrir_pdf_nuevo(documento, f"PDF creado con {len(rutas)} imagenes")
+
+    def crear_pdf_desde_word(self):
+        """Elige un documento de Word y abre en el editor el PDF que hace LibreOffice."""
+        if convertir_a_pdf.buscar_libreoffice() is None:
+            QMessageBox.information(
+                self, "Falta LibreOffice", convertir_a_pdf.MENSAJE_SIN_LIBREOFFICE
+            )
+            return
+        ruta, _ = QFileDialog.getOpenFileName(
+            self, "Elige el documento de Word", "",
+            "Documentos (*.docx *.doc *.odt *.rtf)",
+        )
+        if not ruta:
+            return
+        self.statusBar().showMessage("Convirtiendo con LibreOffice, espera un momento...")
+        QApplication.processEvents()
+        try:
+            documento = convertir_a_pdf.word_a_pdf(ruta)
+        except Exception as error:
+            self.statusBar().clearMessage()
+            QMessageBox.critical(self, "No se pudo convertir a PDF", str(error))
+            return
+        self.statusBar().clearMessage()
+        self._abrir_pdf_nuevo(documento, f"PDF creado desde {os.path.basename(ruta)}")
+
+    def _abrir_pdf_nuevo(self, documento, mensaje):
+        """Muestra un PDF recien creado (sin nombre) y recuerda guardarlo."""
+        if self.editor_texto_inline is not None:
+            self.cancelar_edicion_texto()
+        self.cargar_documento(documento, None)
+        self.statusBar().showMessage(
+            f"{mensaje}. Usa 'Guardar como' para guardarlo.", 8000
+        )
 
     def cargar_documento(self, documento, ruta):
         """Muestra un documento ya abierto en el visor.

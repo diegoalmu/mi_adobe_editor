@@ -2947,6 +2947,12 @@ Mismo método: un commit por tarea y una sola lista de revisión al final.
    carpeta temporal que se borra; devuelve el PDF en memoria);
    `tests/test_convertir_a_pdf.py` (nuevo, 7 pruebas; la de Word se
    salta mientras LibreOffice no esté instalado).
+7. **Crear PDF, Tarea 2 — menús en `app/main.py`:** Archivo → "Crear PDF
+   desde imagenes..." (varias imágenes, ordenadas por nombre) y "Crear
+   PDF desde Word..." (sin LibreOffice avisa cómo instalarlo y no pide
+   el archivo); el PDF nuevo se abre sin nombre (`_abrir_pdf_nuevo`).
+   `tests/test_main_convertir_a_pdf.py` (nuevo, 5 pruebas; 1 se salta
+   sin LibreOffice).
 
 **Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
 0 nuevos. **pytest** → 228/228 tras la Tarea 1 de Excel y 232/232 tras
