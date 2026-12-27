@@ -2835,8 +2835,31 @@ ni cambios a tareas programadas.
 - 👁️ Diego: la lista de revisión a ojo de las Tareas 2 y 3 (ficha
   CTNW-500W: clic/doble clic en texto, mover "CTNW-500W" con su banner,
   mover "Material", angostar un párrafo largo).
-- `AGENTS.md` sigue nombrando `DISENO_MOVER_TEXTO.md` como plan vigente;
-  cambiarlo cuando Diego elija el siguiente plan (no se tocó).
+- Etapa 3 (notas): ver la Sesión 46.
+
+---
+
+## Sesión 46 — 2026-12-27
+
+**Objetivo de la sesión:** Diego pidió seguir con lo siguiente del
+`ROADMAP.md` sin pararse (un commit por tarea y una sola lista de
+revisión a ojo al final). Lo siguiente pendiente es la Fase 2: notas
+tipo "sticky note".
+
+**Actividades realizadas:**
+1. **`DISENO_NOTAS.md` (nuevo):** objetivo, lo comprobado con PyMuPDF
+   1.28.2, fuera de alcance (sello/timbre, mover notas, autor) y 3
+   tareas. Las decisiones que tomó Claude van marcadas con 🤖.
+2. **`AGENTS.md`:** plan vigente = `DISENO_NOTAS.md`.
+3. **Tarea 1 — `app/notas.py` (nuevo, sin Qt):** `listar_notas`,
+   `nota_en_punto`, `crear_nota`, `cambiar_texto_nota` (vacío = borrar)
+   y `borrar_nota`; `tests/test_notas.py` (nuevo, 8 pruebas).
+
+**Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
+0 nuevos. **pytest** → 198/198 tras la Tarea 1.
+
+**Pendiente:**
+- Tarea 2 de `DISENO_NOTAS.md`.
 
 ---
 
