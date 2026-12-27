@@ -34,7 +34,7 @@ un programa de escritorio (Windows y Linux) capaz de:
 - [x] Crear un PDF desde imágenes o desde Word (ver [DISENO_CONVERTIR_A_PDF.md](DISENO_CONVERTIR_A_PDF.md))
 - [x] OCR (convertir PDFs escaneados en texto editable/buscable)
 - [x] Redactar información sensible de forma permanente (ver [DISENO_REDACCION.md](DISENO_REDACCION.md))
-- [ ] Firmar digitalmente con certificado (por ahora: firma por imagen, no criptográfica)
+- [x] Firmar digitalmente con certificado: e.firma del SAT (`.cer` + `.key`) o `.p12` / `.pfx` (ver [DISENO_FIRMA_CERTIFICADO.md](DISENO_FIRMA_CERTIFICADO.md))
 - [x] Comprimir y optimizar el tamaño del archivo
 - [x] Proteger con contraseña / quitar contraseña
 
@@ -85,7 +85,11 @@ Archivo → "Crear PDF desde imagenes..." pone cada imagen en su página tamaño
 [INSTALACION_LINUX.md](INSTALACION_LINUX.md)); el PDF nuevo se abre en el editor. Y está la **redacción permanente** (plan
 [DISENO_REDACCION.md](DISENO_REDACCION.md), Tareas 1–3): se marca lo que hay que
 borrar (con la herramienta "Marcar para redactar" o buscando un texto en todo el
-documento) y "Aplicar redacciones" lo quita de verdad, dejando un cuadro negro. El
+documento) y "Aplicar redacciones" lo quita de verdad, dejando un cuadro negro. Y
+la **firma digital con certificado** (plan
+[DISENO_FIRMA_CERTIFICADO.md](DISENO_FIRMA_CERTIFICADO.md), Tareas 1–3): con la
+e.firma del SAT o un `.p12` se firma el PDF con un recuadro visible y se guarda en
+un archivo nuevo. El
 programa ya está **empaquetado
 y probado como aplicación de escritorio en Linux** (ver [EMPAQUETADO.md](EMPAQUETADO.md)).
 
@@ -213,6 +217,28 @@ archivo guardado. `Ctrl+Z` lo regresa mientras el documento siga abierto.
 2. No limpia los metadatos del PDF (autor, título), ni datos ocultos o adjuntos.
 3. El cuadro siempre es negro y sin texto encima.
 
+#### 🔏 Cómo firmar con certificado (e.firma o .p12)
+
+| Acción | Resultado |
+|---|---|
+| Herramienta "Firmar con certificado" + clic | Recuadro de firma de 200 × 60 pt centrado en el clic |
+| Herramienta "Firmar con certificado" + arrastrar | Recuadro de firma del tamaño arrastrado |
+| Ventana "Firmar con certificado" | Elegir e.firma (`.cer` + `.key`) o `.p12` / `.pfx`, contraseña y motivo opcional |
+| Botón "Firmar" | Revisa contraseña, que el `.cer` y el `.key` sean pareja y que el certificado esté vigente; pide dónde guardar el PDF firmado (archivo nuevo) y lo abre |
+| Guardar un PDF que ya está firmado | Pregunta antes, porque cualquier cambio guardado invalida la firma |
+
+El recuadro dice "Firmado digitalmente por: NOMBRE, RFC y fecha". La contraseña y
+las rutas de los archivos no se guardan en ningún lado.
+
+#### 🔏 Limitaciones conocidas de la firma con certificado
+
+1. Sin sello de tiempo de un servidor (TSA) ni firma de larga duración (LTV).
+2. El editor no dice si el certificado es "de confianza" (emitido por el SAT u otra
+   autoridad): eso lo muestra Acrobat al abrir el PDF firmado.
+3. Cualquier cambio guardado después de firmar invalida la firma: hay que firmar al
+   final.
+4. En páginas giradas el recuadro puede no quedar donde se arrastró.
+
 #### ✏️ Limitaciones conocidas de la edición de texto
 
 1. El texto no empuja a los párrafos de abajo; si no cabe en el espacio libre, el
@@ -231,9 +257,9 @@ archivo guardado. `Ctrl+Z` lo regresa mientras el documento siga abierto.
    transparente y se ve lo que hay debajo (líneas, cuadros o textos del documento).
 3. **No se mueven ni se renombran** una vez creados: si quedó mal, se deshace con
    `Ctrl+Z` y se vuelve a crear.
-4. **Firmas:** la firma no se firma aquí: el campo de firma queda vacío para
-   firmarlo en otro programa (Fase 7), y la única firma del programa sigue siendo
-   la de imagen.
+4. **Firmas:** el "campo de firma" creado queda vacío para firmarlo en otro
+   programa; para firmar con certificado en este programa se usa la herramienta
+   "Firmar con certificado", que crea su propio recuadro.
 5. **Sin formato, validación ni cálculos:** no hay "solo números", fechas ni totales
    automáticos (eso requeriría JavaScript del PDF, que no se ejecuta).
 6. **Formularios XFA** (formato viejo de Adobe LiveCycle): si el PDF solo tiene
@@ -241,7 +267,7 @@ archivo guardado. `Ctrl+Z` lo regresa mientras el documento siga abierto.
 7. **No se aplana el formulario**: al guardar, los campos siguen siendo campos y
    se pueden seguir llenando en otro visor (Edge, Chrome, Acrobat).
 
-Pendientes: firma con certificado, generar el `.exe` de
+Pendientes: generar el `.exe` de
 Windows, ícono propio y la documentación final de portafolio (Fase 9).
 
 ## 🛠️ Tecnología usada

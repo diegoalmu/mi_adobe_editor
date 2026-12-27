@@ -3025,6 +3025,10 @@ Siguiente del `ROADMAP.md` en orden: Fase 7, redacción permanente.
    guarda como archivo nuevo y se abre, y "Guardar" / "Guardar como"
    preguntan antes de invalidar las firmas. 14 pruebas.
 
+8. **Firma con certificado, Tarea 3 — documentación:** `README.md`
+   (tablas de uso y limitaciones), `ROADMAP.md` (Fase 7 completa) y
+   `DISENO_FIRMA_CERTIFICADO.md` completado.
+
 **Resultado:** **pyright** → 40 errores, los mismos ruidos conocidos;
 0 nuevos. **pytest** → 251/251 tras la Tarea 1 y 257/257 tras las
 Tareas 2 y 3. Firma, Tarea 1: 269/269; Tarea 2: 283/283; pyright igual (40).
@@ -3034,8 +3038,11 @@ Tareas 2 y 3. Firma, Tarea 1: 269/269; Tarea 2: 283/283; pyright igual (40).
   (RFC o teléfono) con "Buscar texto para redactar", aplicar, guardar
   y comprobar en Chrome/Acrobat que el texto ya no se puede seleccionar
   ni copiar; que al guardar con marcas sin aplicar salga la pregunta.
-- Firma digital con certificado: Tareas 2 (herramienta y ventana) y 3
-  (documentación).
+- 👁️ Diego: firmar un PDF con su e.firma real (y, si tiene, un `.p12`),
+  abrirlo en Acrobat y ver que la firma sale válida e íntegra; probar
+  la contraseña mal; que "Guardar" sobre el PDF firmado pregunte.
+- Fase 8: `.exe` de Windows (necesita Python de Windows) e ícono propio
+  (decisión de diseño de Diego). Fase 9: documentación de portafolio.
 
 ---
 

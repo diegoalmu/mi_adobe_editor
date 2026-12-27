@@ -100,8 +100,9 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
      a crear.
   2. Los campos creados quedan con borde gris y sin relleno: el fondo es
      transparente y se ve lo que hay debajo.
-  3. La firma no se firma con certificado aquí: el campo queda vacío para
-     firmarlo en otro programa (sigue pendiente en la Fase 7).
+  3. El campo de firma creado queda vacío; para firmar con certificado se usa
+     la herramienta "Firmar con certificado" (Fase 7), que crea su propio
+     recuadro.
   4. Sin formato, validación ni cálculos: no se ejecuta el JavaScript del
      formulario, así que si en Acrobat un campo calcula un total
      automáticamente, aquí no.
@@ -125,7 +126,7 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
   (LibreOffice en segundo plano; si falta, avisa cómo instalarlo). El PDF nuevo se
   abre sin nombre. Falta la validación visual de Diego
 
-## Fase 7 — Seguridad (parcialmente completado)
+## Fase 7 — Seguridad ✅
 - [x] Poner y quitar contraseña (AES-256)
 - [x] Firma por imagen (no criptográfica)
 - [x] Redacción permanente (plan `DISENO_REDACCION.md`, Tareas 1–3): herramienta
@@ -133,7 +134,12 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
   "Aplicar redacciones..."; aviso al guardar con marcas sin aplicar. Limitaciones:
   una letra cortada por el cuadro también se borra; no limpia metadatos. Falta la
   validación visual de Diego
-- [ ] Pendiente: firma digital con certificado
+- [x] Firma digital con certificado (plan `DISENO_FIRMA_CERTIFICADO.md`, Tareas 1–3):
+  herramienta "Firmar con certificado" con e.firma del SAT (`.cer` + `.key`) o
+  `.p12` / `.pfx` (librería `pyHanko`); revisa contraseña, pareja y vigencia;
+  recuadro visible en español; el firmado se guarda como archivo nuevo y guardar
+  un PDF firmado pregunta antes. Sin sello de tiempo (TSA) ni LTV. Falta la
+  validación visual de Diego con su e.firma real en Acrobat
 
 ## Fase 8 — Optimización y pulido ✅ (empaquetado hecho, probado en Linux)
 - [x] Empaquetado con PyInstaller (`--windowed --onedir`), probado y funcionando en Linux sin necesitar Python/venv

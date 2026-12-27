@@ -1,4 +1,4 @@
-# 🔏 Diseño — Firmar con certificado digital (e.firma o .p12)
+# 🔏 Diseño — Firmar con certificado digital (e.firma o .p12) ✅ COMPLETADO
 
 > Último pendiente de la Fase 7 del `ROADMAP.md`. Diego autorizó
 > `pyHanko` el 2026-12-27. Las decisiones marcadas con 🤖 las tomó
@@ -80,6 +80,6 @@ que la firma aparece como válida (y el certificado del SAT).
 abierto; se firma el documento tal como se ve (con cambios sin
 guardar) y antes se ofrece aplicar las marcas de redacción.
 
-### Tarea 3 — Documentación
+### Tarea 3 — Documentación ✅
 
 README, ROADMAP, BITÁCORA y este diseño marcado como completado.
