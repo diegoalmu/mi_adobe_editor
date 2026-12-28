@@ -152,8 +152,8 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
 - [x] `.exe` de Windows generado con el Python de Windows (`empaquetado/generar_exe.py`)
   y probado en Windows 11: abrir un PDF, OCR, tablas a Excel, PDF desde imágenes y
   firma con certificado. Lleva Tesseract adentro. Falta la validación visual de Diego
-- [ ] Pendiente (Diego): ícono definitivo. El `.exe` usa uno provisional; el definitivo
-  se pone con `generar_exe.py --icono`
+- [x] Ícono propio, elegido por Diego: hoja con "PDF" y pluma sobre rojo
+  (`empaquetado/crear_icono.py`)
 
 ## Fase 9 — Documentación final para portafolio (parcialmente completado)
 - [x] Manual de usuario (`MANUAL_DE_USUARIO.md`, plan `DISENO_PORTAFOLIO.md`):

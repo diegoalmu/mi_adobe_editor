@@ -144,15 +144,15 @@ Tarda unos 3 minutos. El resultado queda en
 590 MB. Dos opciones:
 
 - `--tesseract CARPETA`: si Tesseract no está en `C:\Program Files\Tesseract-OCR`.
-- `--icono ARCHIVO.ico`: para usar tu ícono. Sin esta opción se dibuja uno
-  **provisional** (`empaquetado/crear_icono.py`).
+- `--icono ARCHIVO.ico`: para usar otro ícono. Sin esta opción se usa el del
+  programa (hoja con "PDF" y pluma sobre rojo, en `empaquetado/crear_icono.py`).
 
 **Qué hay en la carpeta `empaquetado/`:**
 
 | Archivo | Qué hace |
 |---|---|
 | `generar_exe.py` | Llama a PyInstaller con todas las opciones y copia Tesseract al paquete |
-| `crear_icono.py` | Dibuja el ícono provisional |
+| `crear_icono.py` | Dibuja el ícono del programa |
 | `gancho_arranque.py` | Va dentro del `.exe`: le dice al programa dónde está su Tesseract y evita que salgan ventanas negras durante el OCR |
 
 **Si algún día cambias el ícono** y Windows sigue mostrando el viejo, es la

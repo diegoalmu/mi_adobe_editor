@@ -9,7 +9,7 @@ Uso, desde la carpeta del proyecto y con el Python del `venv` de Windows:
 Opciones:
 
     --tesseract CARPETA   donde esta Tesseract (si no es la normal)
-    --icono ARCHIVO.ico   icono propio en lugar del provisional
+    --icono ARCHIVO.ico   usar otro icono en lugar del del programa
 
 El resultado queda en `dist\\mi_adobe_editor\\mi_adobe_editor.exe`. Los
 pasos completos estan en `EMPAQUETADO.md`.
@@ -121,7 +121,7 @@ def main():
     if elegidas.icono:
         icono = os.path.abspath(elegidas.icono)
     else:
-        icono = guardar_icono(os.path.join(CARPETA_BUILD, "icono_provisional.ico"))
+        icono = guardar_icono(os.path.join(CARPETA_BUILD, "icono.ico"))
     icono_de_ventana = preparar_icono_de_ventana(icono)
 
     argumentos = [

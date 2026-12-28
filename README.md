@@ -37,8 +37,7 @@ How to use each feature, step by step and with its known limitations, is in the
 - Packaged and tested as a desktop application on Linux and Windows (see
   [EMPAQUETADO.md](EMPAQUETADO.md)).
 - 283 automated tests (`pytest`) and type checking with `pyright`.
-- Still to do: the final icon (a placeholder is in use), screenshots and a demo
-  video.
+- Still to do: screenshots and a demo video.
 
 ## 🛠️ Tech stack
 
