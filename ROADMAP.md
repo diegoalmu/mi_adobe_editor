@@ -141,7 +141,7 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
   un PDF firmado pregunta antes. Sin sello de tiempo (TSA) ni LTV. Falta la
   validación visual de Diego con su e.firma real en Acrobat
 
-## Fase 8 — Optimización y pulido ✅ (empaquetado hecho, probado en Linux)
+## Fase 8 — Optimización y pulido ✅ (empaquetado hecho, probado en Linux y Windows)
 - [x] Empaquetado con PyInstaller (`--windowed --onedir`), probado y funcionando en Linux sin necesitar Python/venv
 - [x] Documentado en `EMPAQUETADO.md`: pasos para Linux Y Windows, ícono/lanzador de escritorio
 - [x] Documentado el manejo de Windows Defender/SmartScreen (por qué pasa, cómo desbloquear, por qué usamos `--onedir` en vez de `--onefile`)
@@ -149,8 +149,11 @@ Cada fase es una entrega funcional. No pasamos a la siguiente hasta que la actua
 - [x] Deshacer y Rehacer (menú Editar, Ctrl+Z / Ctrl+Y, plan `DISENO_DESHACER.md` Tareas 1–4):
   historial de hasta 20 pasos / 300 MB en memoria, con la descripción de lo que se
   deshace en el menú; deshabilitado en PDFs con contraseña
-- [ ] Pendiente: generar y probar el `.exe` en una PC con Windows de verdad (esto no se puede hacer desde Linux)
-- [ ] Pendiente: ícono propio del programa (por ahora usa el ícono genérico de PDF)
+- [x] `.exe` de Windows generado con el Python de Windows (`empaquetado/generar_exe.py`)
+  y probado en Windows 11: abrir un PDF, OCR, tablas a Excel, PDF desde imágenes y
+  firma con certificado. Lleva Tesseract adentro. Falta la validación visual de Diego
+- [ ] Pendiente (Diego): ícono definitivo. El `.exe` usa uno provisional; el definitivo
+  se pone con `generar_exe.py --icono`
 
 ## Fase 9 — Documentación final para portafolio (parcialmente completado)
 - [x] Manual de usuario (`MANUAL_DE_USUARIO.md`, plan `DISENO_PORTAFOLIO.md`):

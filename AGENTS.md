@@ -24,7 +24,8 @@ Licencia AGPL-3.0. Código y comentarios en español.
 - Plan vigente: ninguno abierto. `DISENO_PORTAFOLIO.md` (Fase 9) está
   completo; faltan capturas, video y la página de GitHub (Diego). Los planes
   anteriores están completos y Diego revisó la lista de la Fase 7 el
-  2026-12-27; el `.exe` y el ícono de la Fase 8 quedan para después)
+  2026-12-27. El `.exe` de la Fase 8 está hecho (`empaquetado/`, ver
+  `EMPAQUETADO.md`); falta el ícono definitivo (Diego))
 
 ## Reglas de trabajo
 

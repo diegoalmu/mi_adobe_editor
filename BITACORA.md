@@ -3084,6 +3084,55 @@ usuario y README bilingüe. Solo cambiaron archivos `.md`; **pytest** →
 
 ---
 
+## Sesión 50 — 2026-12-27
+
+**Objetivo de la sesión:** Fase 8: generar el `.exe` con el Python de
+Windows y un ícono provisional, y probarlo, sin tocar el código de la app.
+
+**Actividades realizadas:**
+1. **Entorno:** clon en Windows 11, Python 3.12.10, `venv` propio y
+   PyInstaller 6.22.3 (no se agregó a los `requirements`). Tesseract 5.4 se
+   extrajo de su instalador en una carpeta temporal: no se instaló en la PC.
+2. **exe, Tarea 1 — `empaquetado/` (nuevo):**
+   - `generar_exe.py`: revisa Tesseract y sus idiomas, prepara el ícono,
+     llama a PyInstaller y copia Tesseract al paquete.
+   - `crear_icono.py`: ícono provisional, dibujado con Pillow.
+   - `gancho_arranque.py`: dentro del `.exe`, pone su Tesseract en el PATH
+     y lanza los programas de consola sin ventana negra.
+3. **exe, Tarea 2 — guías:** `EMPAQUETADO.md` (sección de Windows),
+   `MANUAL_DE_USUARIO.md`, `README.md` y `README.es.md`.
+4. **exe, Tarea 3 — cierre:** `ROADMAP.md`, `AGENTS.md` y esta entrada.
+
+**Hallazgos:**
+- Si Tesseract se le pasa a PyInstaller como datos, repite sus DLL y el
+  paquete pesa 745 MB; copiándolo después pesa 590 MB.
+- Qt busca el ícono de la ventana con el nombre `IDI_ICON1`, que
+  PyInstaller no pone. `generar_exe.py` lo agrega y no hizo falta tocar
+  `main.py`.
+- ocrmypdf 17 trabajó sin Ghostscript.
+
+**Resultado:** el `.exe` se probó manejando sus ventanas con un programa,
+desde una carpeta con espacios y ñ, sin `venv` ni Tesseract en el PATH, y
+con archivos ficticios:
+- Abrir un PDF; tablas a Excel (precios como número, "007" como texto).
+- OCR: leyó bien español con acentos y ñ, sin ventanas negras.
+- PDF desde 2 imágenes (vertical y horizontal, en orden).
+- Firma con `.cer` + `.key` y con `.p12`: firma válida y archivo íntegro,
+  comprobado con `cryptography`; contraseña mal = aviso. El verificador de
+  pyHanko no pudo revisarlas por el RFC en texto (lo ya visto en la
+  Sesión 48).
+- Además, Word a PDF (LibreOffice) y PDF a Word.
+
+**pytest** → 283/283 en Windows. **pyright** → 40, los mismos ruidos.
+
+**Pendiente:**
+- 👁️ Diego: revisar el `.exe` a ojo (ícono, OCR con un escaneo real, firma
+  con la e.firma real en Acrobat) y probarlo en otra PC, donde puede salir
+  el aviso de SmartScreen.
+- Diego: ícono definitivo.
+
+---
+
 <!-- Copia el bloque de abajo cada vez que trabajemos una nueva sesión -->
 <!--
 ## Sesión N — YYYY-MM-DD
