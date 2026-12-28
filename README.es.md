@@ -36,7 +36,7 @@ El uso de cada función, paso a paso y con sus limitaciones, está en el
   edición de contenido, formularios, conversiones y seguridad.
 - Empaquetado y probado como aplicación de escritorio en Linux y Windows (ver
   [EMPAQUETADO.md](EMPAQUETADO.md)).
-- 283 pruebas automáticas (`pytest`) y revisión de tipos con `pyright`.
+- 286 pruebas automáticas (`pytest`) y revisión de tipos con `pyright`.
 - Pendiente: capturas de pantalla y video demo.
 
 ## 🛠️ Tecnología usada

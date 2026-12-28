@@ -3156,6 +3156,28 @@ reconocen.
 
 ---
 
+## Sesión 52 — 2026-12-27
+
+**Objetivo de la sesión:** que la ventana siempre quepa en la pantalla.
+Al probar el `.exe` se vio que la barra de título quedaba fuera, sin los
+botones de minimizar, maximizar y cerrar. Diego pidió corregirlo.
+
+**Actividades realizadas:**
+1. **`app/main.py`:** la ventana pedía siempre 1100 × 850 y en la pantalla
+   de Diego (escala de 125 %) hay 816 de alto. La función nueva
+   `tamano_inicial` lo reduce si no cabe; en pantallas grandes abre igual.
+2. **`tests/test_main_tamano_ventana.py` (nuevo):** 3 pruebas.
+3. `.exe` regenerado y revisado en la pantalla de Diego: se ven los tres
+   botones y la barra de estado.
+
+**Resultado:** **pytest** → 286/286. **pyright** → 40, los mismos ruidos.
+
+**Pendiente:**
+- 👁️ Diego: abrir el `.exe` y ver la ventana completa, más lo que falta de
+  la lista de la Sesión 50.
+
+---
+
 <!-- Copia el bloque de abajo cada vez que trabajemos una nueva sesión -->
 <!--
 ## Sesión N — YYYY-MM-DD

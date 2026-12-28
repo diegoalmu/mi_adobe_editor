@@ -435,6 +435,25 @@ class EtiquetaPDF(QLabel):
 # VENTANA PRINCIPAL
 # =========================================================================
 
+# Tamano con el que abre la ventana principal, si cabe en la pantalla.
+TAMANO_NORMAL = QSize(1100, 850)
+# Pixeles que se dejan libres para la barra de titulo y los bordes, que
+# Windows pone por fuera del tamano que pide el programa.
+MARGEN_VENTANA = 60
+
+
+def tamano_inicial(espacio_libre):
+    """El tamano normal, o uno menor si no cabe en `espacio_libre` (QSize).
+
+    `espacio_libre` es la pantalla sin la barra de tareas. Sin este
+    limite, en pantallas bajas la barra de titulo (con minimizar,
+    maximizar y cerrar) queda fuera de la pantalla.
+    """
+    return TAMANO_NORMAL.boundedTo(
+        espacio_libre - QSize(MARGEN_VENTANA, MARGEN_VENTANA)
+    )
+
+
 class EditorPDF(QMainWindow):
 
     HERRAMIENTAS = [
@@ -508,7 +527,11 @@ class EditorPDF(QMainWindow):
         self.arrastre = None
 
         self.setWindowTitle("Mi Adobe PDF")
-        self.resize(1100, 850)
+        pantalla = QApplication.primaryScreen()
+        if pantalla is not None:
+            self.resize(tamano_inicial(pantalla.availableGeometry().size()))
+        else:
+            self.resize(TAMANO_NORMAL)
 
         # --- Contenedor vertical donde se apilan TODAS las paginas ---
         self.contenedor = QWidget()

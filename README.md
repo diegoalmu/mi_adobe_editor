@@ -36,7 +36,7 @@ How to use each feature, step by step and with its known limitations, is in the
   pages, content editing, forms, conversion and security.
 - Packaged and tested as a desktop application on Linux and Windows (see
   [EMPAQUETADO.md](EMPAQUETADO.md)).
-- 283 automated tests (`pytest`) and type checking with `pyright`.
+- 286 automated tests (`pytest`) and type checking with `pyright`.
 - Still to do: screenshots and a demo video.
 
 ## 🛠️ Tech stack
