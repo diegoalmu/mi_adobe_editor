@@ -34,11 +34,11 @@ El uso de cada función, paso a paso y con sus limitaciones, está en el
 
 - Fases 1 a 7 del [ROADMAP](ROADMAP.md) completas: visor, anotaciones, páginas,
   edición de contenido, formularios, conversiones y seguridad.
-- Empaquetado y probado como aplicación de escritorio en Linux (ver
+- Empaquetado y probado como aplicación de escritorio en Linux y Windows (ver
   [EMPAQUETADO.md](EMPAQUETADO.md)).
 - 283 pruebas automáticas (`pytest`) y revisión de tipos con `pyright`.
-- Pendiente: el `.exe` de Windows, el ícono propio, capturas de pantalla y video
-  demo.
+- Pendiente: el ícono definitivo (hay uno provisional), capturas de pantalla y
+  video demo.
 
 ## 🛠️ Tecnología usada
 
@@ -60,6 +60,7 @@ El uso de cada función, paso a paso y con sus limitaciones, está en el
 mi_adobe_editor/
 ├── app/                      # Código: main.py (ventana) y un módulo por función
 ├── tests/                    # Pruebas automáticas (pytest)
+├── empaquetado/              # Script que genera el .exe de Windows
 ├── README.md / README.es.md  # Esta página (inglés / español)
 ├── MANUAL_DE_USUARIO.md      # Cómo usar cada función
 ├── ROADMAP.md                # Plan de desarrollo por fases

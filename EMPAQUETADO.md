@@ -105,8 +105,9 @@ razonablemente similar (Ubuntu/Mint/Debian recientes).
 
 ## 🪟 Generarlo en Windows
 
-Esto se debe hacer **en una PC con Windows** (no se puede generar el
-`.exe` desde Linux de forma confiable). Los pasos son casi idénticos:
+Esto se debe hacer **en una PC con Windows** y con el Python de Windows (no
+el de WSL). Probado el 2026-12-27 con Windows 11, Python 3.12 y PyInstaller
+6.22.
 
 ### Paso 1 — Preparar el proyecto en Windows
 
@@ -114,19 +115,54 @@ Sigue primero tu guía `INSTALACION_WINDOWS.md` para tener Python, el
 `venv`, y `pip install -r requirements.txt` funcionando ahí. Luego:
 
 ```powershell
-pip install pyinstaller
+venv\Scripts\python -m pip install pyinstaller
 ```
 
-### Paso 2 — Generar el .exe
+### Paso 2 — Tener Tesseract en la PC donde se genera
+
+El `.exe` lleva Tesseract adentro para que el OCR funcione sin instalar nada
+en la PC de destino. Por eso hace falta tenerlo en la PC donde se genera:
 
 ```powershell
-pyinstaller --name mi_adobe_editor --windowed --onedir --collect-all pymupdf --collect-all pdf2docx --collect-all ocrmypdf app/main.py
+winget install -e -i --id UB-Mannheim.TesseractOCR
 ```
 
-(Es el mismo comando, todo en una sola línea porque PowerShell no siempre
-acepta bien el `\` para continuar en varias líneas).
+La `-i` abre el instalador con sus ventanas: en **"Additional language data"**
+marca **Spanish**. Sin ese idioma el script se detiene y dice qué falta.
+Ghostscript **no** hace falta.
 
-El resultado queda en `dist\mi_adobe_editor\mi_adobe_editor.exe`.
+### Paso 3 — Generar el .exe
+
+Desde la carpeta del proyecto:
+
+```powershell
+venv\Scripts\python empaquetado\generar_exe.py
+```
+
+Tarda unos 3 minutos. El resultado queda en
+`dist\mi_adobe_editor\mi_adobe_editor.exe` y la carpeta completa pesa unos
+590 MB. Dos opciones:
+
+- `--tesseract CARPETA`: si Tesseract no está en `C:\Program Files\Tesseract-OCR`.
+- `--icono ARCHIVO.ico`: para usar tu ícono. Sin esta opción se dibuja uno
+  **provisional** (`empaquetado/crear_icono.py`).
+
+**Qué hay en la carpeta `empaquetado/`:**
+
+| Archivo | Qué hace |
+|---|---|
+| `generar_exe.py` | Llama a PyInstaller con todas las opciones y copia Tesseract al paquete |
+| `crear_icono.py` | Dibuja el ícono provisional |
+| `gancho_arranque.py` | Va dentro del `.exe`: le dice al programa dónde está su Tesseract y evita que salgan ventanas negras durante el OCR |
+
+**Si algún día cambias el ícono** y Windows sigue mostrando el viejo, es la
+memoria de íconos del Explorador: cambia de carpeta el programa o reinicia la PC.
+
+### Qué funciona en la PC de destino
+
+- Sin instalar nada: abrir y editar, OCR (español e inglés), tablas a Excel,
+  PDF desde imágenes, PDF a Word y firma con certificado.
+- "Crear PDF desde Word" sigue necesitando LibreOffice en esa PC.
 
 ### ⚠️ Sobre Windows Defender / SmartScreen (esto YA te pasó antes)
 

@@ -34,10 +34,11 @@ How to use each feature, step by step and with its known limitations, is in the
 
 - Phases 1 to 7 of the [roadmap](ROADMAP.md) are complete: viewer, annotations,
   pages, content editing, forms, conversion and security.
-- Packaged and tested as a desktop application on Linux (see
+- Packaged and tested as a desktop application on Linux and Windows (see
   [EMPAQUETADO.md](EMPAQUETADO.md)).
 - 283 automated tests (`pytest`) and type checking with `pyright`.
-- Still to do: the Windows `.exe`, a custom icon, screenshots and a demo video.
+- Still to do: the final icon (a placeholder is in use), screenshots and a demo
+  video.
 
 ## 🛠️ Tech stack
 
@@ -59,6 +60,7 @@ How to use each feature, step by step and with its known limitations, is in the
 mi_adobe_editor/
 ├── app/                      # Code: main.py (window) and one module per feature
 ├── tests/                    # Automated tests (pytest)
+├── empaquetado/              # Script that builds the Windows .exe
 ├── README.md / README.es.md  # This page (English / Spanish)
 ├── MANUAL_DE_USUARIO.md      # User manual
 ├── ROADMAP.md                # Development plan by phase
